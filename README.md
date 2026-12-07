@@ -2,7 +2,7 @@
 
 This repository contains two TypeScript projects. ProjectMind gives coding agents persistent project context through the Model Context Protocol (MCP). TaskMesh is a Redis-backed job queue prototype that doubles as a practical test of handing work from one coding session to another.
 
-| Project | What it does |
+| Tool | What it does |
 | --- | --- |
 | [ProjectMind](projectmind/PROJECT.md) | Runs a local MCP server over standard input and output. It reads a project's `PROJECT.md` and stores decisions, notes, tasks, bugs, and session summaries in SQLite. |
 | [TaskMesh](TaskMesh/PROJECT.md) | Enqueues uppercase jobs with BullMQ and checks their status in Redis. The current milestone covers the producer and status CLI. Implementing the worker is the next milestone. |
