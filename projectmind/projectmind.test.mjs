@@ -93,3 +93,69 @@ test('5. links and handoff', async t => {
     assert.ok(!brief.includes('Completed example'));
     assert.equal((await tools()).tools.length,16);
   });
+
+async function workspace(t) {
+  const path = await mkdtemp(join(tmpdir(), 'projectmind-workspace-'));
+  t.after(() => rm(path, { recursive: true, force: true }));
+  return path;
+}
+
+test('project roots isolate overviews, decisions, tasks and sessions across restarts', async t => {
+  const cwd = await workspace(t);
+  const projects = [];
+  for (const name of ['TaskMesh', 'AgentForge']) {
+    const root = join(cwd, name);
+    await mkdir(root);
+    await writeFile(join(root, 'PROJECT.md'), `# ${name} overview`);
+    const client = await fixture(t, { cwd, env: { PROJECTMIND_ROOT: name === 'TaskMesh' ? name : root } });
+    await client.data('record_decision', { title: name, rationale: 'Test isolation' });
+    await client.data('create_task', { title: name });
+    await client.data('save_session', { summary: `${name} session` });
+    projects.push({ name, client });
+  }
+  await projects[0].client.restart();
+  for (const { name, client } of projects) {
+    for (const tool of ['get_project_context', 'generate_handoff']) {
+      const text = await client.read(tool);
+      assert.ok(text.includes(`# ${name} overview`));
+      assert.ok(text.includes(`${name} session`));
+      assert.ok(!text.includes(name === 'TaskMesh' ? 'AgentForge' : 'TaskMesh'));
+    }
+    for (const tool of ['list_decisions', 'get_pending_tasks']) {
+      assert.deepEqual((await client.data(tool)).map(row => row.title), [name]);
+    }
+    await access(join(cwd, name, '.projectmind', 'projectmind.sqlite'));
+  }
+});
+
+test('database override and missing overview are independent', async t => {
+  const root = await workspace(t);
+  const db = join(root, 'external.sqlite');
+  const client = await fixture(t, { env: { PROJECTMIND_ROOT: root, PROJECTMIND_DB_PATH: db } });
+  for (const tool of ['get_project_context', 'generate_handoff']) {
+    const result = await client.call(tool);
+    assert.ok(result.isError);
+    assert.ok(result.content[0].text.includes(join(root, 'PROJECT.md')));
+  }
+  await client.data('create_task', { title: 'Write overview' });
+  await client.data('save_knowledge', { title: 'Goal', body: 'Isolation' });
+  await access(db);
+  await assert.rejects(access(join(root, '.projectmind')), { code: 'ENOENT' });
+  await writeFile(join(root, 'PROJECT.md'), '# External database project');
+  assert.match(await client.read('get_project_context'), /External database project[\s\S]+Pending tasks: 1/);
+});
+
+test('invalid project roots fail at startup before creating a database', async t => {
+  const directory = await workspace(t);
+  const file = join(directory, 'file');
+  await writeFile(file, '');
+  const db = join(directory, 'override.sqlite');
+  for (const root of [join(directory, 'missing'), file]) {
+    const run = spawnSync(process.execPath, [entry], {
+      env: { ...process.env, PROJECTMIND_ROOT: root, PROJECTMIND_DB_PATH: db }, encoding: 'utf8'
+    });
+    assert.equal(run.status, 1);
+    assert.ok(run.stderr.includes(root));
+  }
+  await assert.rejects(access(db), { code: 'ENOENT' });
+});
