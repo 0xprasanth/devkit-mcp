@@ -1,3 +1,8 @@
+/**
+ * Resolve PROJECTMIND_ROOT from the launch directory, defaulting to the server directory when unset.
+ * Use that root for PROJECT.md and the default database. PROJECTMIND_DB_PATH overrides only the database location.
+ */
+
 import { statSync } from "node:fs";
 import { join, resolve } from "node:path";
 

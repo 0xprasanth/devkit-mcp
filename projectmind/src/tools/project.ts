@@ -4,21 +4,28 @@ import { optionalModule, result, text } from "./shared.ts";
 import { readFile } from "node:fs/promises";
 import { overviewPath } from "../../project-paths.ts";
 
+/** Read the selected project’s PROJECT.md as UTF-8 on each request so edits appear immediately. */
 const overview = () => readFile(overviewPath, "utf8");
 
+/** Register tools for reading project context, recording bugs, and preparing a session handoff. */
 export function registerProjectTools(server: McpServer) {
+  /** Return the text of PROJECT.md followed by the pending-task count and latest session summary. A missing overview raises a tool error. */
   server.registerTool("get_project_context", { description: "Read project overview and current status.", inputSchema: {} }, async () =>
     result(`${await overview()}\nPending tasks: ${records.pending().length}\nLatest session: ${records.latest()?.summary ?? "None"}`));
 
+  /** Return the matching module’s knowledge, decisions, tasks, and bugs as four lists. Module matching ignores case. */
   server.registerTool("get_module_context", { description: "Retrieve project records assigned to a module.", inputSchema: { module: text } },
     ({ module }) => result(records.moduleContext(module)));
 
+  /** Record the bug details under the optional module and return the saved entry with its ID. */
   server.registerTool("record_bug", { description: "Record a bug or known limitation.", inputSchema: { title: text, details: text, module: optionalModule } },
     ({ title, details, module }) => result(records.recordBug(title, details, module)));
 
+  /** Build a Markdown brief from PROJECT.md, the latest session and next step, pending tasks, decisions, and known bugs. */
   server.registerTool("generate_handoff", { description: "Build a Markdown brief for the next development session.", inputSchema: {} }, async () => {
     const project = await overview();
     const session = records.latest();
+    /** Render a Markdown heading and its lines, using “None” when the section is empty. */
     const section = (heading: string, lines: string[]) => `## ${heading}\n\n${lines.join("\n") || "None"}`;
     return result([
       project.trimEnd(),

@@ -1,25 +1,39 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, resolve } from "node:path";
+import { drizzle } from "drizzle-orm/node-sqlite";
+import { readMigrationFiles } from "drizzle-orm/migrator";
 import { databasePath } from "../../project-paths.ts";
 
 mkdirSync(dirname(databasePath), { recursive: true });
 export const db = new DatabaseSync(databasePath);
+/** Expose lowercase conversion to SQLite for case-insensitive searches. Non-string inputs yield SQL NULL. */
 db.function("fold", { deterministic: true }, value => typeof value === "string" ? value.toLowerCase() : null);
-db.exec(`
-  PRAGMA busy_timeout = 5000;
-  CREATE TABLE IF NOT EXISTS knowledge (id INTEGER PRIMARY KEY, title TEXT, body TEXT, module TEXT COLLATE NOCASE, kind TEXT);
-  CREATE TABLE IF NOT EXISTS decisions (id INTEGER PRIMARY KEY, title TEXT, rationale TEXT, module TEXT COLLATE NOCASE);
-  CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY, summary TEXT, next_step TEXT);
-  CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY, title TEXT, module TEXT COLLATE NOCASE, status TEXT DEFAULT 'todo');
-  CREATE TABLE IF NOT EXISTS bugs (id INTEGER PRIMARY KEY, title TEXT, details TEXT, module TEXT COLLATE NOCASE);
-  CREATE TABLE IF NOT EXISTS links (knowledge_id INTEGER REFERENCES knowledge(id), target_type TEXT, target_id INTEGER,
-    PRIMARY KEY (knowledge_id, target_type, target_id));
-`);
+export const orm = drizzle({ client: db });
+db.exec("PRAGMA busy_timeout = 5000");
+const migrations = readMigrationFiles({ migrationsFolder: resolve(import.meta.dirname, "../../drizzle") });
+/**
+ * Reserve the writer before checking the journal so concurrent servers apply each migration once.
+ * Commit the migration SQL and its journal entry together while WAL readers can stay connected.
+ */
+orm.transaction(() => {
+  db.exec(`CREATE TABLE IF NOT EXISTS __drizzle_migrations (
+    id INTEGER PRIMARY KEY, hash TEXT NOT NULL, created_at NUMERIC, name TEXT UNIQUE, applied_at TEXT
+  )`);
+  const applied = db.prepare("SELECT 1 FROM __drizzle_migrations WHERE name = ?");
+  const record = db.prepare("INSERT INTO __drizzle_migrations (hash, created_at, name, applied_at) VALUES (?, ?, ?, ?)");
+  for (const migration of migrations) {
+    if (applied.get(migration.name)) continue;
+    for (const statement of migration.sql) db.exec(statement);
+    record.run(migration.hash, migration.folderMillis, migration.name, new Date().toISOString());
+  }
+}, { behavior: "immediate" });
 
+/** Execute SQL with bound values and return all result rows, or an empty array when there are no matches. */
 export function all(sql: string, ...values: SQLInputValue[]) {
   return db.prepare(sql).all(...values);
 }
+/** Execute SQL with bound values and return the first result row, or null when there is no match. */
 export function one(sql: string, ...values: SQLInputValue[]) {
   return db.prepare(sql).get(...values) ?? null;
 }

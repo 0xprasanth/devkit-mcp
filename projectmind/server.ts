@@ -1,3 +1,5 @@
+/** Start ProjectMind by registering its three tool groups and connecting the MCP server to standard input and output. */
+
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { registerProjectTools } from "./src/tools/project.ts";

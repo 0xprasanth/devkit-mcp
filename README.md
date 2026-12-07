@@ -39,7 +39,8 @@ For Codex, open TaskMesh as the workspace and use its [project-local MCP configu
 | Use | Tools |
 | --- | --- |
 | Read project context and prepare a handoff | `get_project_context`, `get_module_context`, `generate_handoff` |
-| Save, search, and link knowledge | `save_knowledge`, `search_knowledge`, `get_coding_standards`, `link_knowledge`, `get_related_context` |
+| Create, read, edit, and delete notes and standards | `save_knowledge`, `get_knowledge`, `update_knowledge`, `delete_knowledge` |
+| Search and link knowledge | `search_knowledge`, `get_coding_standards`, `link_knowledge`, `get_related_context` |
 | Track decisions and bugs | `record_decision`, `list_decisions`, `record_bug` |
 | Track tasks and sessions | `create_task`, `update_task`, `get_pending_tasks`, `save_session`, `get_last_session` |
 
