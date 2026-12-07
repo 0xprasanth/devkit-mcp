@@ -1,0 +1,7 @@
+[mcp_servers.projectmind]
+command = "node"
+args = ["/home/arp/personal/AIDeveloperToolkit/projectmind/server.ts"]
+cwd = "/home/arp/personal/AIDeveloperToolkit/TaskMesh"
+
+[mcp_servers.projectmind.env]
+PROJECTMIND_ROOT = "/home/arp/personal/AIDeveloperToolkit/TaskMesh"
