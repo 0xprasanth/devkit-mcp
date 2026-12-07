@@ -4,7 +4,7 @@ TaskMesh is a TypeScript job runner. Its first milestone sends one uppercase job
 
 ## Chat A — enqueue and inspect
 
-Use Node.js 26, pnpm, and Docker Compose. Open TaskMesh at /home/arp/personal/AIDeveloperToolkit/TaskMesh so the project-local Codex MCP configuration points at this directory. ProjectMind stores development records in .projectmind/projectmind.sqlite. Move that hidden directory with the project to retain its handoff.
+Use Node.js 26, pnpm, and Docker Compose. Open TaskMesh at `packages/taskmesh` inside the devkit-mcp checkout so the project-local Codex MCP configuration points at this directory. ProjectMind stores development records in .projectmind/projectmind.sqlite. Move that hidden directory with the project to retain its handoff.
 
 ```sh
 pnpm install

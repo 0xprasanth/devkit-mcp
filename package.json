@@ -1,0 +1,11 @@
+{
+  "name": "devkit-mcp",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "enqueue": "node apps/cli/index.ts enqueue",
+    "status": "node apps/cli/index.ts status",
+    "test": "node --test --test-isolation=none tests/toolkit.test.mjs"
+  }
+}

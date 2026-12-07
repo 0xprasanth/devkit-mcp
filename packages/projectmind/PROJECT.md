@@ -8,7 +8,7 @@ Run the server from the project directory with `npx tsx server.ts`
 Set the root to an existing project directory when launching this stdio server. For example, with Node.js 26 and dependencies installed:
 
 ```sh
-PROJECTMIND_ROOT=/work/TaskMesh node /path/to/projectmind/server.ts
+PROJECTMIND_ROOT=/work/TaskMesh node /path/to/devkit-mcp/packages/projectmind/server.ts
 ```
 
 In your coding agent's MCP configuration, use the same command, script argument, and environment variable. Prefer absolute paths. Relative roots resolve from the server's launch directory. With the setting omitted, ProjectMind uses the directory containing the server.

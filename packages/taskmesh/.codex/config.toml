@@ -1,0 +1,7 @@
+[mcp_servers.projectmind]
+command = "node"
+args = ["/home/arp/personal/devkit-mcp/packages/projectmind/server.ts"]
+cwd = "/home/arp/personal/devkit-mcp/packages/taskmesh"
+
+[mcp_servers.projectmind.env]
+PROJECTMIND_ROOT = "/home/arp/personal/devkit-mcp/packages/taskmesh"
