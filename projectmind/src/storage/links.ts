@@ -1,0 +1,29 @@
+import { all, db, one } from "./database.ts";
+
+const tables = { knowledge: "knowledge", decision: "decisions", task: "tasks" } as const;
+type Target = keyof typeof tables;
+function requireRecord(type: Target, id: number) {
+  const row = one(`SELECT * FROM ${tables[type]} WHERE id = ?`, id);
+  if (!row) throw new Error(`Unknown ${type} ID ${id}`);
+  return row;
+}
+export function link(knowledge_id: number, target_type: Target, target_id: number) {
+  requireRecord("knowledge", knowledge_id);
+  requireRecord(target_type, target_id);
+  if (target_type === "knowledge") {
+    if (knowledge_id === target_id) throw new Error("Choose a different knowledge note");
+    if (knowledge_id > target_id) [knowledge_id, target_id] = [target_id, knowledge_id];
+  }
+  db.prepare("INSERT OR IGNORE INTO links VALUES (?, ?, ?)").run(knowledge_id, target_type, target_id);
+  return { knowledge_id, target_type, target_id };
+}
+export function related(id: number) {
+  const source = requireRecord("knowledge", id);
+  const targets = (type: Target) => all(`SELECT * FROM ${tables[type]} WHERE id IN
+    (SELECT target_id FROM links WHERE knowledge_id = ? AND target_type = ?)
+    ORDER BY id`, id, type);
+  const knowledge = all(`SELECT * FROM knowledge WHERE id IN
+    (SELECT CASE WHEN knowledge_id = ? THEN target_id ELSE knowledge_id END
+     FROM links WHERE target_type = 'knowledge' AND (knowledge_id = ? OR target_id = ?)) ORDER BY id`, id, id, id);
+  return { source, knowledge, decisions: targets("decision"), tasks: targets("task") };
+}

@@ -1,11 +1,11 @@
-import { readFile } from "node:fs/promises";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { registerProjectTools } from "./src/tools/project.ts";
+import { registerKnowledgeTools } from "./src/tools/knowledge.ts";
+import { registerWorkflowTools } from "./src/tools/workflow.ts";
 
-const server = new McpServer({ name: "projectmind", version: "0.1.0" });
-
-server.registerTool("get_project_context", { description: "Read the project overview.", inputSchema: {} }, async () => ({
-  content: [{ type: "text", text: await readFile(new URL("./PROJECT.md", import.meta.url), "utf8") }],
-}));
-
+const server = new McpServer({ name: "projectmind", version: "0.2.0" });
+registerProjectTools(server);
+registerKnowledgeTools(server);
+registerWorkflowTools(server);
 await server.connect(new StdioServerTransport());
