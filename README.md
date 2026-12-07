@@ -16,7 +16,7 @@ With Node.js 26 and pnpm, run these commands from the repository root.
 
 ```sh
 (cd packages/projectmind && pnpm install --frozen-lockfile)
-(cd packages/taskmesh && pnpm install)
+(cd packages/taskmesh && pnpm install --frozen-lockfile)
 pnpm test
 ```
 

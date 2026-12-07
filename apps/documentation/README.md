@@ -50,7 +50,7 @@ From the repository root:
 
 ```sh
 cd packages/taskmesh
-pnpm install
+pnpm install --frozen-lockfile
 pnpm test
 docker compose up -d redis
 job_id="$(pnpm --silent run enqueue 'hello taskmesh')"
