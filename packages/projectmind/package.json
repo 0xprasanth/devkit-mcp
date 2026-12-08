@@ -1,23 +1,21 @@
 {
   "name": "projectmind-mcp",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "version": "0.2.0",
+  "description": "Persistent project context for coding agents over MCP.",
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit",
+    "prepack": "npm run build",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node src/storage/database.ts",
     "test": "node --test --test-isolation=none"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "mcp",
+    "project-context",
+    "sqlite"
+  ],
   "license": "ISC",
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "12.26.0",
-      "onFail": "download"
-    }
-  },
   "packageManager": "pnpm@12.26.0",
   "type": "module",
   "dependencies": {
@@ -30,5 +28,23 @@
     "drizzle-kit": "1.0.0-rc.6",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "bin": {
+    "projectmind-mcp": "bin/projectmind-mcp.js"
+  },
+  "files": [
+    "bin/projectmind-mcp.js",
+    "dist/**/*.js",
+    "dist/drizzle/*/migration.sql",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/0xprasanth/devkit-mcp.git",
+    "directory": "packages/projectmind"
   }
 }

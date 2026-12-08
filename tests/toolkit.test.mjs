@@ -1,2 +1,4 @@
 import '../packages/projectmind/projectmind.test.mjs';
 import '../packages/taskmesh/test/jobs.test.ts';
+import '../packages/projectmind/errors.test.mjs';
+import '../packages/projectmind/test/project-paths.test.mjs';

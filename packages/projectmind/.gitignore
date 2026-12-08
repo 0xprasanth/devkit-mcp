@@ -1,2 +1,5 @@
 .projectmind/
 node_modules/
+dist/
+release/
+projectmind-mcp-*.tgz

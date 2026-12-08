@@ -1,3 +1,4 @@
+import { missingRecord, ProjectMindError } from "../errors.ts";
 import { eq, sql } from "drizzle-orm";
 import { all, one, orm } from "./database.ts";
 import { decisions as decisionTable, knowledge, links } from "./schema.ts";
@@ -11,7 +12,7 @@ export function saveKnowledge(title: string, body: string, module: string | unde
 
 /** Return the row from a knowledge lookup or write. Throw an error naming the requested ID if no row was returned. */
 function requireKnowledge(row: typeof knowledge.$inferSelect | undefined, id: number) {
-  if (!row) throw new Error(`Unknown knowledge ID ${id}`);
+  if (!row) throw missingRecord("knowledge", id);
   return row;
 }
 
@@ -25,7 +26,7 @@ export function getKnowledge(id: number) {
  * @throws If the patch is empty or the ID does not exist.
  */
 export function updateKnowledge(id: number, changes: KnowledgeFields) {
-  if (!Object.keys(changes).length) throw new Error("Provide at least one knowledge field to update");
+  if (!Object.keys(changes).length) throw new ProjectMindError("INVALID_OPERATION", "Provide at least one knowledge field to update");
   return requireKnowledge(orm.update(knowledge).set(changes).where(eq(knowledge.id, id)).returning().get(), id);
 }
 
@@ -64,15 +65,15 @@ export function recordDecision(fields: DecisionFields) {
 /** Read the full architectural decision record by ID or report a missing decision. */
 export function getDecision(id: number) {
   const row = orm.select().from(decisionTable).where(eq(decisionTable.id, id)).get();
-  if (!row) throw new Error(`Unknown decision ID ${id}`);
+  if (!row) throw missingRecord("decision", id);
   return row;
 }
 
 /** Apply only the supplied fields, preserving the decision ID used by existing links. */
 export function updateDecision(id: number, changes: DecisionFields) {
-  if (!Object.keys(changes).length) throw new Error("Provide at least one decision field to update");
+  if (!Object.keys(changes).length) throw new ProjectMindError("INVALID_OPERATION", "Provide at least one decision field to update");
   const row = orm.update(decisionTable).set(changes).where(eq(decisionTable.id, id)).returning().get();
-  if (!row) throw new Error(`Unknown decision ID ${id}`);
+  if (!row) throw missingRecord("decision", id);
   return row;
 }
 
@@ -110,7 +111,7 @@ export function createTask(title: string, module?: string) {
 /** Set the status of the task with the given ID and return its updated row. Throw if the task is missing. */
 export function updateTask(id: number, status: string) {
   const task = one("UPDATE tasks SET status = ? WHERE id = ? RETURNING *", status, id);
-  if (!task) throw new Error(`Unknown task ID ${id}`);
+  if (!task) throw missingRecord("task", id);
   return task;
 }
 

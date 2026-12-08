@@ -1,7 +1,7 @@
 # ProjectMind
 
 ProjectMind is a local MCP server written in TypeScript.
-Run the server from the project directory with `npx tsx server.ts`
+For installation, MCP client setup, and the public error contract, see the [package README](README.md). Run the source server from the package directory with `node server.ts`.
 
 ## Serve a second repository
 

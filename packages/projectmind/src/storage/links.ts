@@ -1,3 +1,4 @@
+import { missingRecord, ProjectMindError } from "../errors.ts";
 import { all, db, one, orm } from "./database.ts";
 
 const tables = { knowledge: "knowledge", decision: "decisions", task: "tasks" } as const;
@@ -5,7 +6,7 @@ type Target = keyof typeof tables;
 /** Look up a link endpoint in the table for its type. Throw an error naming the type and ID if the record is missing. */
 function requireRecord(type: Target, id: number) {
   const row = one(`SELECT * FROM ${tables[type]} WHERE id = ?`, id);
-  if (!row) throw new Error(`Unknown ${type} ID ${id}`);
+  if (!row) throw missingRecord(type, id);
   return row;
 }
 /**
@@ -18,7 +19,7 @@ export function link(knowledge_id: number, target_type: Target, target_id: numbe
     requireRecord("knowledge", knowledge_id);
     requireRecord(target_type, target_id);
     if (target_type === "knowledge") {
-      if (knowledge_id === target_id) throw new Error("Choose a different knowledge note");
+      if (knowledge_id === target_id) throw new ProjectMindError("INVALID_OPERATION", "Choose a different knowledge note", { id: knowledge_id });
       if (knowledge_id > target_id) [knowledge_id, target_id] = [target_id, knowledge_id];
     }
     db.prepare("INSERT OR IGNORE INTO links VALUES (?, ?, ?)").run(knowledge_id, target_type, target_id);

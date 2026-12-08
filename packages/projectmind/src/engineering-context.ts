@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { decisions } from "./storage/records.ts";
 import { overview } from "./tools/project.ts";
-import { text } from "./tools/shared.ts";
+import { text, withProtocolErrors } from "./tools/shared.ts";
 
 const decisionLogUri = "projectmind://project/decisions";
 
@@ -15,12 +15,12 @@ export function registerEngineeringContext(server: McpServer) {
   /** Read the selected project's current overview from disk on each request. */
   server.registerResource("overview", "projectmind://project/overview", {
     description: "The current project's PROJECT.md", mimeType: "text/markdown",
-  }, async uri => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: await overview() }] }));
+  }, withProtocolErrors(async uri => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: await overview() }] })));
 
   /** Expose the full decision log, newest first, even when the overview file is missing. */
   server.registerResource("decision-log", decisionLogUri, {
     description: "Architectural decision records for this project", mimeType: "application/json",
-  }, () => ({ contents: [decisionLog()] }));
+  }, withProtocolErrors(() => ({ contents: [decisionLog()] })));
 
   /** Prepare an ADR drafting request for a client, including the topic and fields to consider. */
   server.registerPrompt("draft_decision", {
@@ -34,8 +34,8 @@ export function registerEngineeringContext(server: McpServer) {
   /** Attach the current decision log as source material for a read-only review. */
   server.registerPrompt("review_decisions", {
     description: "Review the project's current architectural decision log.",
-  }, () => ({ messages: [
+  }, withProtocolErrors(() => ({ messages: [
     { role: "user", content: { type: "text", text: "Review the attached decision log. Summarize accepted choices, flag unresolved proposals or conflicting assumptions, and cite decision IDs. If the log is empty, say so." } },
     { role: "user", content: { type: "resource", resource: decisionLog() } },
-  ] }));
+  ] })));
 }

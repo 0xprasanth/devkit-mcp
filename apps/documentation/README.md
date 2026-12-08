@@ -4,7 +4,7 @@ This repository contains two TypeScript projects. ProjectMind gives coding agent
 
 | Tool | What it does |
 | --- | --- |
-| [ProjectMind](../../packages/projectmind/PROJECT.md) | Runs a local MCP server over standard input and output. It reads a project's `PROJECT.md` and stores decisions, notes, tasks, bugs, and session summaries in SQLite. |
+| [ProjectMind](../../packages/projectmind/README.md) | Runs a local MCP server over standard input and output. It reads a project's `PROJECT.md` and stores decisions, notes, tasks, bugs, and session summaries in SQLite. |
 | [TaskMesh](../../packages/taskmesh/PROJECT.md) | Enqueues uppercase jobs with BullMQ and checks their status in Redis. The current milestone covers the producer and status CLI. Implementing the worker is the next milestone. |
 
 ## Prerequisites
@@ -14,7 +14,9 @@ This repository contains two TypeScript projects. ProjectMind gives coding agent
 
 ## Set up and run ProjectMind
 
-From the repository root, install ProjectMind's dependencies and run its MCP integration tests.
+For the packaged executable, follow the [local tarball installation and Codex walkthrough](../../packages/projectmind/README.md).
+
+For a source checkout, from the repository root install ProjectMind's dependencies and run its MCP integration tests.
 
 ```sh
 (cd packages/projectmind && pnpm install --frozen-lockfile && pnpm test)

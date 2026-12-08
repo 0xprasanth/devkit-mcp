@@ -1,6 +1,6 @@
 # devkit-mcp
 
-A modular developer toolkit. [ProjectMind](packages/projectmind/PROJECT.md) gives coding agents persistent project context through MCP. [TaskMesh](packages/taskmesh/PROJECT.md) enqueues jobs and checks their status in Redis.
+A modular developer toolkit. [ProjectMind](packages/projectmind/README.md) gives coding agents persistent project context through MCP. [TaskMesh](packages/taskmesh/PROJECT.md) enqueues jobs and checks their status in Redis.
 
 | Directory | Purpose |
 | --- | --- |

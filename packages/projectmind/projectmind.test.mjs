@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, mkdir, writeFile, access } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir, writeFile, access, open, readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
@@ -218,7 +218,12 @@ test('database override and missing overview are independent', async t => {
     const result = await client.call(tool);
     assert.ok(result.isError);
     assert.ok(result.content[0].text.includes(join(root, 'PROJECT.md')));
+    assert.equal(result.structuredContent.error.details.path, join(root, 'PROJECT.md'));
   }
+  await assert.rejects(
+    client.protocol().readResource({ uri: 'projectmind://project/overview' }),
+    error => error.data?.error?.code === 'OVERVIEW_MISSING'
+  );
   await client.data('create_task', { title: 'Write overview' });
   await client.data('save_knowledge', { title: 'Goal', body: 'Isolation' });
   await access(db);
@@ -227,17 +232,38 @@ test('database override and missing overview are independent', async t => {
   assert.match(await client.read('get_project_context'), /External database project[\s\S]+Pending tasks: 1/);
 });
 
+/** Capture fatal startup diagnostics without opening socket-backed child stdio. */
+async function failedStartup(directory, env) {
+  const stdout = await open(join(directory, 'stdout.log'), 'w+');
+  const stderr = await open(join(directory, 'stderr.log'), 'w+');
+  try {
+    const run = spawnSync(process.execPath, [entry], {
+      env: { ...process.env, ...env },
+      stdio: ['ignore', stdout.fd, stderr.fd],
+      timeout: 10000
+    });
+    assert.ifError(run.error);
+    assert.equal(run.status, 1);
+    assert.equal((await stdout.stat()).size, 0);
+    const diagnostics = await readFile(join(directory, 'stderr.log'), 'utf8');
+    return { error: JSON.parse(diagnostics).error, diagnostics };
+  } finally {
+    await stdout.close();
+    await stderr.close();
+  }
+}
+
 test('invalid project roots fail at startup before creating a database', async t => {
   const directory = await workspace(t);
   const file = join(directory, 'file');
   await writeFile(file, '');
   const db = join(directory, 'override.sqlite');
   for (const root of [join(directory, 'missing'), file]) {
-    const run = spawnSync(process.execPath, [entry], {
-      env: { ...process.env, PROJECTMIND_ROOT: root, PROJECTMIND_DB_PATH: db }, encoding: 'utf8'
+    const { error } = await failedStartup(directory, {
+      PROJECTMIND_ROOT: root, PROJECTMIND_DB_PATH: db
     });
-    assert.equal(run.status, 1);
-    assert.ok(run.stderr.includes(root));
+    assert.equal(error.code, 'INVALID_PROJECT_ROOT');
+    assert.equal(error.details.path, root);
   }
   await assert.rejects(access(db), { code: 'ENOENT' });
 });
@@ -345,4 +371,64 @@ test('a fresh agent resumes an identified task and can read earlier session summ
   await data('update_task', { id: task.id, status: 'done' });
   assert.deepEqual(await data('get_pending_tasks'), []);
   assert.deepEqual((await data('list_tasks', { status: 'done' })).map(row => row.id), [task.id, done.id]);
+});
+
+test('tool failures expose stable application codes while SDK input validation remains compatible', async t => {
+  const root = await workspace(t);
+  const client = await fixture(t, { env: { PROJECTMIND_ROOT: root } });
+  const note = await client.data('save_knowledge', { title: 'Note', body: 'Body' });
+  for (const [name, args, code] of [
+    ['get_knowledge', { id: 999 }, 'NOT_FOUND'],
+    ['get_decision', { id: 999 }, 'NOT_FOUND'],
+    ['update_task', { id: 999, status: 'done' }, 'NOT_FOUND'],
+    ['update_knowledge', { id: note.id }, 'INVALID_OPERATION'],
+    ['update_decision', { id: 999 }, 'INVALID_OPERATION'],
+    ['link_knowledge', { knowledge_id: note.id, target_type: 'knowledge', target_id: note.id }, 'INVALID_OPERATION'],
+    ['generate_handoff', {}, 'OVERVIEW_MISSING']
+  ]) {
+    const response = await client.call(name, args);
+    assert.equal(response.isError, true);
+    assert.equal(response.structuredContent.error.code, code);
+    assert.equal(response.structuredContent.error.message, response.content[0].text);
+  }
+  const invalid = await client.call('get_knowledge', { id: '999' });
+  assert.equal(invalid.isError, true);
+  assert.equal(invalid.structuredContent, undefined);
+  assert.deepEqual(await client.data('get_knowledge', { id: note.id }), note);
+});
+
+test('database failure diagnostics omit SQL and bound values', async t => {
+  const root = await workspace(t);
+  const path = join(root, 'test.sqlite');
+  const client = await fixture(t, { env: { PROJECTMIND_ROOT: root, PROJECTMIND_DB_PATH: path } });
+  const connection = new DatabaseSync(path);
+  try {
+    connection.exec("CREATE TRIGGER reject_task BEFORE INSERT ON tasks BEGIN SELECT RAISE(ABORT, 'private SQL details'); END");
+    const failure = await client.call('create_task', { title: 'private bound value' });
+    assert.equal(failure.isError, true);
+    assert.equal(failure.structuredContent.error.code, 'STORAGE_ERROR');
+    assert.doesNotMatch(JSON.stringify(failure), /private SQL details|private bound value|INSERT/i);
+    connection.exec('DROP TRIGGER reject_task');
+    assert.ok((await client.data('create_task', { title: 'Working again' })).id);
+  } finally {
+    connection.close();
+  }
+});
+
+test('a failed migration emits one structured stderr diagnostic and rolls back', async t => {
+  const root = await workspace(t);
+  const path = join(root, 'failed.sqlite');
+  const connection = new DatabaseSync(path);
+  try {
+    connection.exec('CREATE TABLE decisions (id INTEGER PRIMARY KEY, status TEXT)');
+    const { error, diagnostics } = await failedStartup(root, {
+      PROJECTMIND_ROOT: root, PROJECTMIND_DB_PATH: path
+    });
+    assert.equal(error.code, 'STORAGE_ERROR');
+    assert.equal(error.details.path, path);
+    assert.doesNotMatch(diagnostics, /ALTER TABLE|duplicate column|at file:/);
+    assert.equal(connection.prepare("SELECT name FROM sqlite_schema WHERE name = '__drizzle_migrations'").get(), undefined);
+  } finally {
+    connection.close();
+  }
 });
