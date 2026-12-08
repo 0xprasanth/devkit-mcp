@@ -7,6 +7,7 @@ import { id, optionalModule, result, text } from "./shared.ts";
 /** Register decision, session, and task tools that track work between coding sessions. */
 export function registerWorkflowTools(server: McpServer) {
   const status = z.enum(decisionStatuses);
+  const taskStatus = z.enum(["todo", "in_progress", "done"]);
   /** Save a new ADR. Omitting status records an accepted decision, as in earlier versions. */
   server.registerTool("record_decision", {
     description: "Record an architectural decision, its rationale, context, consequences, and status.",
@@ -35,13 +36,25 @@ export function registerWorkflowTools(server: McpServer) {
   /** Return the most recently saved session, or JSON null before the first session is saved. */
   server.registerTool("get_last_session", { description: "Read the most recent development session.", inputSchema: {} }, () => result(records.latest()));
 
+  /** Retrieve earlier summaries and next steps when a handoff spans several sessions. */
+  server.registerTool("list_sessions", {
+    description: "Read recent session summaries and next steps, newest first.",
+    inputSchema: { limit: z.number().int().min(1).max(100).default(20) },
+  }, ({ limit }) => result(records.listSessions(limit)));
+
   /** Create a task with todo status and return its ID, title, module, and status. */
   server.registerTool("create_task", { description: "Create a pending development task.", inputSchema: { title: text, module: optionalModule } },
     ({ title, module }) => result(records.createTask(title, module)));
 
   /** Set an existing task to todo, in_progress, or done and return the updated task. An unknown ID raises a tool error. */
-  server.registerTool("update_task", { description: "Set a task's progress.", inputSchema: { id, status: z.enum(["todo", "in_progress", "done"]) } },
+  server.registerTool("update_task", { description: "Set a task's progress.", inputSchema: { id, status: taskStatus } },
     ({ id, status }) => result(records.updateTask(id, status)));
+
+  /** Include completed work in task history and support filtering by module or status. */
+  server.registerTool("list_tasks", {
+    description: "List tasks including completed work. Optionally filter by status and module.",
+    inputSchema: { status: taskStatus.optional(), module: optionalModule },
+  }, ({ status, module }) => result(records.listTasks(status, module)));
 
   /** List todo and in-progress tasks in ascending ID order for the next session. */
   server.registerTool("get_pending_tasks", { description: "List unfinished tasks oldest first.", inputSchema: {} }, () => result(records.pending()));

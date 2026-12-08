@@ -23,8 +23,11 @@ After editing `src/storage/schema.ts`, run `pnpm db:generate`. Review the genera
 
 ## Try a handoff
 
-1. In chat A, ask your agent to record a decision and its rationale, create a task, and save a session summary and next step.
-2. Open chat B with the same project root and ask, “Resume this project using ProjectMind. What did we decide, and what should I do next?” Check the response against the decision and next step from chat A.
+Open Codex from `packages/taskmesh` to use its project-local MCP configuration. Run `codex mcp get projectmind` there to inspect the server path and `PROJECTMIND_ROOT`. Both sessions must use the same project and database.
+
+1. In the first session, ask the agent to create a task with `create_task`, mark it `in_progress` with `update_task`, and use `save_session` to record a specific checkpoint and next step. Close the session.
+2. Start a fresh Codex session and ask, “Use ProjectMind to recover the checkpoint, the next step, and the unfinished task ID and status.” Compare its answer with the first session. The `generate_handoff` response includes each pending task’s ID so the agent can update it directly.
+3. After completing the work, use `update_task` with status `done`. Use `list_tasks` to see completed and unfinished work, optionally filtered by status and module. Use `list_sessions` to retrieve recent summaries and next steps, newest first (default 20, maximum 100).
 
 ## Engineering knowledge
 

@@ -97,6 +97,11 @@ export function saveSession(summary: string, nextStep?: string) {
 /** Return the session with the highest ID, or null when the project has no sessions. */
 export const latest = () => one("SELECT * FROM sessions ORDER BY id DESC LIMIT 1");
 
+/** Return up to the requested number of session summaries, most recent first. */
+export function listSessions(limit: number) {
+  return all("SELECT * FROM sessions ORDER BY id DESC LIMIT ?", limit);
+}
+
 /** Insert a task using the database default of todo and return the new row. */
 export function createTask(title: string, module?: string) {
   return one("INSERT INTO tasks(title, module) VALUES (?, ?) RETURNING *", title, module ?? null);
@@ -111,6 +116,12 @@ export function updateTask(id: number, status: string) {
 
 /** List unfinished tasks by ascending ID, including work already in progress. */
 export const pending = () => all("SELECT * FROM tasks WHERE status != 'done' ORDER BY id");
+
+/** List tasks by ascending ID, optionally restricting status and case-insensitive module. */
+export function listTasks(status?: string, module?: string) {
+  return all(`SELECT * FROM tasks WHERE (? IS NULL OR status = ?)
+    AND (? IS NULL OR fold(module) = fold(?)) ORDER BY id`, status ?? null, status ?? null, module ?? null, module ?? null);
+}
 
 /** Insert a bug report with its details and optional module and return the saved row. */
 export function recordBug(title: string, details: string, module?: string) {

@@ -30,7 +30,7 @@ export function registerProjectTools(server: McpServer) {
     return result([
       project.trimEnd(),
       section("Latest session", session ? [String(session.summary), ...(session.next_step ? [`Next step: ${session.next_step}`] : [])] : []),
-      section("Pending tasks", records.pending().map(t => `- [${t.status}] ${t.title}`)),
+      section("Pending tasks", records.pending().map(t => `- #${t.id} [${t.status}] ${t.title}`)),
       section("Decisions", records.decisions().map(d => `- ${d.title} [${d.status}]: ${d.rationale}`)),
       section("Known bugs", records.bugs().map(b => `- ${b.title}: ${b.details}`)),
     ].join("\n\n"));

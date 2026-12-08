@@ -42,7 +42,7 @@ For Codex, open TaskMesh as the workspace and use its [project-local MCP configu
 | Create, read, edit, and delete notes and standards | `save_knowledge`, `get_knowledge`, `update_knowledge`, `delete_knowledge` |
 | Search and link knowledge | `search_engineering_knowledge`, `search_knowledge`, `get_coding_standards`, `link_knowledge`, `get_related_context` |
 | Track decisions and bugs | `record_decision`, `get_decision`, `update_decision`, `list_decisions`, `record_bug` |
-| Track tasks and sessions | `create_task`, `update_task`, `get_pending_tasks`, `save_session`, `get_last_session` |
+| Track tasks and sessions | `create_task`, `update_task`, `list_tasks`, `get_pending_tasks`, `save_session`, `get_last_session`, `list_sessions` |
 
 The [ProjectMind engineering knowledge guide](../../packages/projectmind/PROJECT.md#engineering-knowledge) lists the decision statuses, searchable fields, MCP resource URIs, and reusable prompts.
 

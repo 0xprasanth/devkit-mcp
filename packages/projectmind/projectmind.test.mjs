@@ -319,3 +319,30 @@ test('clients discover and read project resources and reuse decision prompts', a
   assert.deepEqual(review.messages[1].content.resource, contents);
   assert.deepEqual(await data('list_decisions'), [decision]);
 });
+
+test('a fresh agent resumes an identified task and can read earlier session summaries', async t => {
+  const root = await workspace(t);
+  await writeFile(join(root, 'PROJECT.md'), '# Ledger');
+  const { data, read, call, restart } = await fixture(t, { env: { PROJECTMIND_ROOT: root } });
+  assert.deepEqual(await data('list_sessions'), []);
+  assert.deepEqual(await data('list_tasks'), []);
+  const task = await data('create_task', { title: 'Reconcile checkpoint', module: 'ledger' });
+  const done = await data('create_task', { title: 'Import snapshot', module: 'ingest' });
+  await data('update_task', { id: done.id, status: 'done' });
+  const started = await data('update_task', { id: task.id, status: 'in_progress' });
+  const first = await data('save_session', { summary: 'Snapshot imported' });
+  const second = await data('save_session', { summary: 'Read checkpoint 47', next_step: 'Compare ledger totals' });
+
+  await restart();
+  const brief = await read('generate_handoff');
+  assert.ok(brief.includes(second.summary) && brief.includes(second.next_step));
+  assert.ok(brief.includes(`#${task.id} [in_progress] ${task.title}`));
+  assert.ok(!brief.includes(done.title));
+  assert.deepEqual(await data('list_tasks', { module: 'LEDGER', status: 'in_progress' }), [started]);
+  assert.deepEqual(await data('list_sessions'), [second, first]);
+  assert.deepEqual(await data('list_sessions', { limit: 1 }), [second]);
+  assert.ok((await call('list_sessions', { limit: 0 })).isError);
+  await data('update_task', { id: task.id, status: 'done' });
+  assert.deepEqual(await data('get_pending_tasks'), []);
+  assert.deepEqual((await data('list_tasks', { status: 'done' })).map(row => row.id), [task.id, done.id]);
+});
