@@ -46,7 +46,9 @@ async function fixture(t, options = {}) {
   return {
     call, read, data, restart,
     /** List the tools advertised by the current server connection. */
-    tools: () => client.listTools()
+    tools: () => client.listTools(),
+    /** Access the connected client for MCP resource and prompt requests. */
+    protocol: () => client
   };
 }
 test('1. knowledge and decisions', async t => {
@@ -197,6 +199,10 @@ test('project roots isolate overviews, decisions, tasks and sessions across rest
       assert.ok(text.includes(`${name} session`));
       assert.ok(!text.includes(name === 'TaskMesh' ? 'AgentForge' : 'TaskMesh'));
     }
+    const log = await client.protocol().readResource({ uri: 'projectmind://project/decisions' });
+    assert.deepEqual(JSON.parse(log.contents[0].text).map(row => row.title), [name]);
+    const matches = await client.data('search_engineering_knowledge', { query: 'isolation' });
+    assert.deepEqual(matches.map(row => row.title), [name]);
     for (const tool of ['list_decisions', 'get_pending_tasks']) {
       assert.deepEqual((await client.data(tool)).map(row => row.title), [name]);
     }
@@ -234,4 +240,82 @@ test('invalid project roots fail at startup before creating a database', async t
     assert.ok(run.stderr.includes(root));
   }
   await assert.rejects(access(db), { code: 'ENOENT' });
+});
+
+test('architectural decisions retain their identity through review and restart', async t => {
+  const { data, call, restart } = await fixture(t);
+  const legacy = await data('record_decision', { title: 'Use SQLite', rationale: 'Local storage' });
+  assert.equal(legacy.status, 'accepted');
+  const proposal = await data('record_decision', {
+    title: 'Use WAL', rationale: 'Concurrent reads', context: 'Multiple clients',
+    consequences: 'Checkpoint management', module: 'storage', status: 'proposed'
+  });
+  const accepted = await data('update_decision', { id: proposal.id, status: 'accepted' });
+  assert.deepEqual(accepted, { ...proposal, status: 'accepted' });
+  assert.ok((await call('update_decision', { id: proposal.id })).isError);
+  assert.ok((await call('update_decision', { id: proposal.id, status: 'maybe' })).isError);
+  assert.ok((await call('get_decision', { id: 999 })).isError);
+  await restart();
+  assert.deepEqual(await data('get_decision', { id: proposal.id }), accepted);
+  assert.deepEqual(await data('list_decisions'), [accepted, legacy]);
+});
+
+test('full-text search backfills legacy rows and tracks knowledge and decision changes', async t => {
+  const path = join(await workspace(t), 'legacy.sqlite');
+  const legacy = new DatabaseSync(path);
+  legacy.exec(`
+    CREATE TABLE decisions (id INTEGER PRIMARY KEY, title TEXT, rationale TEXT, module TEXT COLLATE NOCASE);
+    INSERT INTO decisions VALUES (1, 'Cache policy', 'Use disk', 'storage');
+    CREATE TABLE knowledge (id INTEGER PRIMARY KEY, title TEXT, body TEXT, module TEXT COLLATE NOCASE, kind TEXT);
+    INSERT INTO knowledge VALUES (1, 'Disk notes', 'Cache fallback', 'storage', 'standard');
+  `);
+  legacy.close();
+  const { data, restart } = await fixture(t, { env: { PROJECTMIND_DB_PATH: path } });
+  /** Run ranked text searches against the migrated database through MCP. */
+  const search = query => data('search_engineering_knowledge', { query });
+  const hits = await search('disk CACHE');
+  assert.deepEqual(hits.map(row => row.type).sort(), ['decision', 'knowledge']);
+  assert.ok(hits.every(row => row.id === 1 && row.module === 'storage'));
+  assert.deepEqual(await search('("*")'), []);
+  const decision = await data('get_decision', { id: 1 });
+  assert.equal(decision.status, 'accepted');
+  await data('update_decision', { id: 1, rationale: 'Use memory', consequences: 'Volatile entries' });
+  await data('update_knowledge', { id: 1, body: 'Mémoire volatile' });
+  assert.deepEqual(await search('cache disk'), []);
+  assert.equal((await search('memoire'))[0].type, 'knowledge');
+  await data('delete_knowledge', { id: 1 });
+  await restart();
+  assert.deepEqual((await search('volatile')).map(row => row.type), ['decision']);
+  assert.equal((await data('record_decision', { title: 'Journaling', rationale: 'Durability' })).id, 2);
+  const note = await data('save_knowledge', { title: 'Journaling', body: 'Recovery' });
+  assert.deepEqual((await search('journaling')).map(row => row.type).sort(), ['decision','knowledge']);
+  assert.deepEqual(await data('search_knowledge', { query: 'nali' }), [note]);
+  await data('save_knowledge', { title: 'Capacity', body: 'Threshold' });
+  await data('record_decision', { title: 'Threshold', rationale: 'Capacity' });
+  const [top] = await data('search_engineering_knowledge', { query: 'threshold', limit: 1 });
+  assert.equal(top.title, 'Threshold');
+});
+
+test('clients discover and read project resources and reuse decision prompts', async t => {
+  const root = await workspace(t);
+  await writeFile(join(root, 'PROJECT.md'), '# Example project');
+  const { data, protocol } = await fixture(t, { env: { PROJECTMIND_ROOT: root } });
+  const client = protocol();
+  const resources = await client.listResources();
+  const overview = 'projectmind://project/overview';
+  const log = 'projectmind://project/decisions';
+  assert.deepEqual(resources.resources.map(item => item.uri).sort(), [log, overview]);
+  assert.equal((await client.readResource({ uri: overview })).contents[0].text, '# Example project');
+  const decision = await data('record_decision', { title: 'Use SQLite', rationale: 'Offline' });
+  const contents = (await client.readResource({ uri: log })).contents[0];
+  assert.equal(contents.mimeType, 'application/json');
+  assert.deepEqual(JSON.parse(contents.text), [decision]);
+  const { prompts } = await client.listPrompts();
+  assert.deepEqual(prompts.map(item => item.name).sort(), ['draft_decision', 'review_decisions']);
+  await assert.rejects(client.getPrompt({ name: 'draft_decision', arguments: {} }));
+  const draft = await client.getPrompt({ name: 'draft_decision', arguments: { topic: 'Queue persistence' } });
+  assert.match(draft.messages[0].content.text, /Queue persistence/);
+  const review = await client.getPrompt({ name: 'review_decisions' });
+  assert.deepEqual(review.messages[1].content.resource, contents);
+  assert.deepEqual(await data('list_decisions'), [decision]);
 });

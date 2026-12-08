@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { overviewPath } from "../../project-paths.ts";
 
 /** Read the selected project’s PROJECT.md as UTF-8 on each request so edits appear immediately. */
-const overview = () => readFile(overviewPath, "utf8");
+export const overview = () => readFile(overviewPath, "utf8");
 
 /** Register tools for reading project context, recording bugs, and preparing a session handoff. */
 export function registerProjectTools(server: McpServer) {
@@ -31,7 +31,7 @@ export function registerProjectTools(server: McpServer) {
       project.trimEnd(),
       section("Latest session", session ? [String(session.summary), ...(session.next_step ? [`Next step: ${session.next_step}`] : [])] : []),
       section("Pending tasks", records.pending().map(t => `- [${t.status}] ${t.title}`)),
-      section("Decisions", records.decisions().map(d => `- ${d.title}: ${d.rationale}`)),
+      section("Decisions", records.decisions().map(d => `- ${d.title} [${d.status}]: ${d.rationale}`)),
       section("Known bugs", records.bugs().map(b => `- ${b.title}: ${b.details}`)),
     ].join("\n\n"));
   });

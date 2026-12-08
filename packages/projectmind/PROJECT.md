@@ -25,3 +25,18 @@ After editing `src/storage/schema.ts`, run `pnpm db:generate`. Review the genera
 
 1. In chat A, ask your agent to record a decision and its rationale, create a task, and save a session summary and next step.
 2. Open chat B with the same project root and ask, “Resume this project using ProjectMind. What did we decide, and what should I do next?” Check the response against the decision and next step from chat A.
+
+## Engineering knowledge
+
+Use `record_decision` to save an architectural decision record (ADR) with a title and rationale. Optional fields are module, context, consequences, and status. Existing decisions and new records without an explicit status are accepted. Use `proposed`, `accepted`, `rejected`, or `superseded` to describe the decision. Read it with `get_decision` and change individual fields with `update_decision`. Its ID and links persist through edits.
+
+`search_engineering_knowledge` finds notes, standards, and decisions containing all the words in a query. It searches titles and bodies, including decision rationale, context, and consequences. SQLite FTS5 ranks title matches more heavily and returns each match's type, ID, title, module, and excerpt. Results default to 20 and can be limited to 1–100. For literal substrings in notes and standards, use `search_knowledge`.
+
+| MCP interface | Name | Use |
+| --- | --- | --- |
+| Resource | `projectmind://project/overview` | Read the current project's Markdown overview. |
+| Resource | `projectmind://project/decisions` | Read the current decision log as JSON, newest first. |
+| Prompt | `draft_decision` | Supply a `topic` to prepare an ADR drafting request. |
+| Prompt | `review_decisions` | Review accepted choices and open proposals using the attached project decision log. |
+
+Prompt retrieval is read-only. Use the decision tools to save or revise an ADR.

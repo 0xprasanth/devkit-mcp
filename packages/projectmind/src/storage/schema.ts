@@ -11,10 +11,15 @@ export const knowledge = sqliteTable("knowledge", {
   kind: text({ enum: ["note", "standard"] }),
 });
 
+export const decisionStatuses = ["proposed", "accepted", "rejected", "superseded"] as const;
+
 export const decisions = sqliteTable("decisions", {
   id: integer().primaryKey(),
   title: text(),
   rationale: text(),
+  status: text({ enum: decisionStatuses }).notNull().default("accepted"),
+  context: text(),
+  consequences: text(),
   module: moduleName(),
 });
 

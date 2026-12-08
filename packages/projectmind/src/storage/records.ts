@@ -1,6 +1,6 @@
 import { eq, sql } from "drizzle-orm";
 import { all, one, orm } from "./database.ts";
-import { knowledge, links } from "./schema.ts";
+import { decisions as decisionTable, knowledge, links } from "./schema.ts";
 
 type KnowledgeFields = Pick<typeof knowledge.$inferInsert, "title" | "body" | "module" | "kind">;
 
@@ -54,10 +54,36 @@ export function codingStandards(module?: string) {
     ORDER BY id`, module ?? null, module ?? null);
 }
 
-/** Store a decision with its rationale and optional module and return the inserted row. */
-export function recordDecision(title: string, rationale: string, module?: string) {
-  return one("INSERT INTO decisions(title, rationale, module) VALUES (?, ?, ?) RETURNING *",
-    title, rationale, module ?? null);
+type DecisionFields = Omit<typeof decisionTable.$inferInsert, "id">;
+
+/** Add an architectural decision record and return its assigned ID and status. */
+export function recordDecision(fields: DecisionFields) {
+  return orm.insert(decisionTable).values(fields).returning().get();
+}
+
+/** Read the full architectural decision record by ID or report a missing decision. */
+export function getDecision(id: number) {
+  const row = orm.select().from(decisionTable).where(eq(decisionTable.id, id)).get();
+  if (!row) throw new Error(`Unknown decision ID ${id}`);
+  return row;
+}
+
+/** Apply only the supplied fields, preserving the decision ID used by existing links. */
+export function updateDecision(id: number, changes: DecisionFields) {
+  if (!Object.keys(changes).length) throw new Error("Provide at least one decision field to update");
+  const row = orm.update(decisionTable).set(changes).where(eq(decisionTable.id, id)).returning().get();
+  if (!row) throw new Error(`Unknown decision ID ${id}`);
+  return row;
+}
+
+/** Match all literal query terms across titles and bodies, ranking title matches more heavily. */
+export function searchEngineeringKnowledge(query: string, limit: number) {
+  const words = query.match(/[\p{L}\p{N}\p{M}]+/gu);
+  if (!words) return [];
+  const match = words.map(word => `"${word}"`).join(" AND ");
+  return all(`SELECT type, id, title, module, snippet(engineering_fts, -1, '', '', ' … ', 24) AS excerpt
+    FROM engineering_fts WHERE engineering_fts MATCH ?
+    ORDER BY bm25(engineering_fts, 0, 0, 0, 5, 1), type, id LIMIT ?`, match, limit);
 }
 
 /** List saved decisions from highest to lowest ID for decision history and handoffs. */

@@ -1,13 +1,29 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import * as records from "../storage/records.ts";
+import { decisionStatuses } from "../storage/schema.ts";
 import { id, optionalModule, result, text } from "./shared.ts";
 
 /** Register decision, session, and task tools that track work between coding sessions. */
 export function registerWorkflowTools(server: McpServer) {
-  /** Save a decision and its rationale, optionally scoped to a module, and return the saved entry. */
-  server.registerTool("record_decision", { description: "Record an architectural choice and rationale.", inputSchema: { title: text, rationale: text, module: optionalModule } },
-    ({ title, rationale, module }) => result(records.recordDecision(title, rationale, module)));
+  const status = z.enum(decisionStatuses);
+  /** Save a new ADR. Omitting status records an accepted decision, as in earlier versions. */
+  server.registerTool("record_decision", {
+    description: "Record an architectural decision, its rationale, context, consequences, and status.",
+    inputSchema: { title: text, rationale: text, module: optionalModule, status: status.optional(),
+      context: text.optional(), consequences: text.optional() },
+  }, fields => result(records.recordDecision(fields)));
+
+  /** Fetch one decision for review, including its current status and rationale. */
+  server.registerTool("get_decision", { description: "Read an architectural decision by ID.", inputSchema: { id } },
+    ({ id }) => result(records.getDecision(id)));
+
+  /** Edit the decision in place so existing references continue to resolve to its current revision. */
+  server.registerTool("update_decision", {
+    description: "Edit supplied ADR fields or change its status. Use null to clear module, context, or consequences.",
+    inputSchema: { id, title: text.optional(), rationale: text.optional(), status: status.optional(),
+      module: text.nullable().optional(), context: text.nullable().optional(), consequences: text.nullable().optional() },
+  }, ({ id, ...changes }) => result(records.updateDecision(id, changes)));
 
   /** Return recorded decisions in descending ID order so the latest choice appears first. */
   server.registerTool("list_decisions", { description: "List decisions newest first.", inputSchema: {} }, () => result(records.decisions()));

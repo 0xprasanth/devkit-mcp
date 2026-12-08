@@ -31,6 +31,12 @@ export function registerKnowledgeTools(server: McpServer) {
   server.registerTool("search_knowledge", { description: "Find notes by title or body.", inputSchema: { query: text } },
     ({ query }) => result(records.searchKnowledge(query)));
 
+  /** Rank engineering records that contain all the query terms and return excerpts for follow-up. */
+  server.registerTool("search_engineering_knowledge", {
+    description: "Search notes, standards, and architectural decisions by words. Returns ranked references and excerpts.",
+    inputSchema: { query: text.max(512), limit: z.number().int().min(1).max(100).default(20) },
+  }, ({ query, limit }) => result(records.searchEngineeringKnowledge(query, limit)));
+
   /** Return global and module-specific standards for a given module, or all standards when the module is omitted. */
   server.registerTool("get_coding_standards", { description: "Read coding standards applicable to a module, or all standards.", inputSchema: { module: optionalModule } },
     ({ module }) => result(records.codingStandards(module)));
