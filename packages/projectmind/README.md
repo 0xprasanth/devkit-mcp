@@ -1,29 +1,54 @@
 # ProjectMind MCP
 
-ProjectMind gives a coding agent a local project notebook. One session can save a decision, task, or checkpoint. A fresh session can search those records and recover the next step. The server communicates over MCP stdio and stores records in SQLite.
+ProjectMind gives coding agents a local record of decisions, tasks and session notes. Use it to answer questions like “Why did we choose SQLite?” or “Which task was in progress when I stopped?”
 
-## Five-minute handoff with the local 0.2.0 candidate
+The TypeScript server communicates over MCP stdio. It reads a project's `PROJECT.md` and stores records in SQLite. Each project has its own database by default.
 
-1. Use Node.js 26 with SQLite and FTS5 support. In the project you want the agent to remember, install the local tarball. Substitute its absolute path. For a new npm project, run `npm init -y` first.
+## Run from source
 
-   ```sh
-   npm install --omit=dev /absolute/path/to/projectmind-mcp-0.2.0.tgz
-   ```
+Use Node.js 26 with SQLite FTS5 and pnpm. From `packages/projectmind` in the devkit-mcp checkout, install dependencies and test the server.
 
-2. Write a brief overview in a file named `PROJECT.md` at the project root. For example, start it with `# Ledger` and a sentence explaining what the project does. Keep the generated `.projectmind/` directory out of version control if the records are private.
+```sh
+pnpm install --frozen-lockfile
+pnpm test
+```
 
-3. Add the following table to the project's `.codex/config.toml`, replacing both paths with absolute paths on your machine. Other MCP clients can use the same executable, working directory, and stdio transport.
+Configure your client to run `node` with the absolute path to `server.ts`. Set `PROJECTMIND_ROOT` to an existing directory. For example, in a Codex project's `.codex/config.toml`, replace both paths below.
 
-   ```toml
-   [mcp_servers.projectmind]
-   command = "/absolute/path/to/project/node_modules/.bin/projectmind-mcp"
-   cwd = "/absolute/path/to/project"
-   ```
+```toml
+[mcp_servers.projectmind]
+command = "node"
+args = ["/absolute/path/to/devkit-mcp/packages/projectmind/server.ts"]
 
-4. Open Codex in that project and trust the project to enable its local MCP configuration. Run `codex mcp get projectmind` from its directory to check the executable and working directory. Ask the agent, “Use ProjectMind to create a task called Verify ledger totals, mark it in progress, and save a session summary with checkpoint 47 and the next step Compare the two balances.” The agent uses `create_task`, `update_task`, and `save_session`.
-5. Close the session. In a fresh chat with the same configuration, ask “Use `generate_handoff`. What was the checkpoint, which task is unfinished, and what is the next step?” The handoff includes the task ID for subsequent updates.
+[mcp_servers.projectmind.env]
+PROJECTMIND_ROOT = "/absolute/path/to/your-project"
+```
 
-After public npm publication, the equivalent registry install command will be `npm install projectmind-mcp@0.2.0`.
+Write a short overview in `PROJECT.md` in the selected project. Add `.projectmind/` to that project's `.gitignore` to keep local records out of commits. Start a new session with the configuration enabled.
+
+## Try a handoff
+
+1. Ask your agent to call `get_project_context`. Check the overview before saving records.
+2. Ask it to create a task called “Verify ledger totals”, set the status to `in_progress` and save a session with the next step “Compare the two balances”.
+3. Start a fresh session using the same project and database. Ask the agent to call `generate_handoff` and report the unfinished task ID, status and next step.
+
+To check earlier sessions, use `list_sessions`. When you finish the task, call `update_task` with its ID and status `done`.
+
+## Install a local build
+
+If you prefer an executable, follow the [development steps](#development) to pack the current build. From a separate npm project, install the local tarball using its absolute path.
+
+```sh
+npm install --omit=dev /absolute/path/to/projectmind-mcp-0.2.0.tgz
+```
+
+For this installation, use the executable and project working directory in your client configuration.
+
+```toml
+[mcp_servers.projectmind]
+command = "/absolute/path/to/your-project/node_modules/.bin/projectmind-mcp"
+cwd = "/absolute/path/to/your-project"
+```
 
 ## Project and storage settings
 
@@ -34,9 +59,11 @@ After public npm publication, the equivalent registry install command will be `n
 | `PROJECTMIND_ROOT` | Selects an existing project directory. Relative values resolve from the launch directory. The overview is read from this root on each request. |
 | `PROJECTMIND_DB_PATH` | Overrides the database file. The default is `<project-root>/.projectmind/projectmind.sqlite`. |
 
-ProjectMind creates the database directory and applies pending migrations at startup. The existing ProjectMind tables are adopted in place. The engineering-knowledge migration gives older decisions the status `accepted` and indexes existing knowledge and decisions for full-text search. To carry records to another machine, close the servers using the project and copy the database directory, including SQLite sidecar files if present. Use the same project root or an explicit database path when starting the next session.
+ProjectMind creates the database directory and applies pending migrations at startup. Existing records and links stay in place. The engineering-knowledge migration gives older decisions the status `accepted` and indexes existing knowledge and decisions for full-text search. To carry records to another machine, close the servers using the project and copy the database directory, including SQLite sidecar files if present. Use the same project root or an explicit database path when starting the next session.
 
 ## MCP interface
+
+Choose from 24 tools, two resources and two prompts.
 
 | Purpose | Tools |
 | --- | --- |
@@ -70,6 +97,7 @@ From `packages/projectmind` in the devkit-mcp checkout, use Node.js 26 and the p
 ```sh
 pnpm install --frozen-lockfile
 pnpm test
+pnpm typecheck
 pnpm build
 mkdir -p release
 npm pack --pack-destination release

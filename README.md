@@ -1,22 +1,14 @@
 # devkit-mcp
 
-A modular developer toolkit. [RepoLens](packages/repolens/README.md) turns a project directory into an onboarding guide and an interactive code map. [ProjectMind](packages/projectmind/README.md) gives coding agents persistent project context through MCP. [TaskMesh](packages/taskmesh/PROJECT.md) enqueues jobs and checks their status in Redis.
+Use **RepoLens** to find your way around an unfamiliar codebase. Save the decisions you make along the way with **ProjectMind**, then pick up the work in a fresh coding session.
 
-For feature work, start with [AGENTS.md](AGENTS.md). It maps changes to source files, package guides and tests. [PROJECT.md](PROJECT.md) covers repository-wide session handoffs.
+[Quick start](#quick-start) · [Setup guide](apps/documentation/README.md) · [Contributing](#contributing)
 
-| Directory | Purpose |
-| --- | --- |
-| `packages/projectmind/`, `packages/repolens/`, `packages/taskmesh/` | Independently runnable capabilities, each with its own dependencies and tests |
-| `packages/core/` | Reserved for shared code |
-| `docsync/`, `dblens/`, `devcheck/`, `tracelens/` under `packages/` | Upcoming capabilities |
-| `apps/cli/` | Command-line entry point for RepoLens and TaskMesh |
-| `apps/dashboard/` | Upcoming dashboard |
-| [apps/documentation/](apps/documentation/README.md) | Installation, MCP configuration, CLI usage, and the two-session handoff |
-| `tests/` | Runs the package suites together |
+![RepoLens showing the three files that import analyze.ts and the two local modules it imports](docs/images/repolens.png)
 
-## Explore a codebase
+## Quick start
 
-With Node.js 26 and pnpm, run these commands from the toolkit root. Replace `.` with a directory to explore another project.
+Use Node.js 26 and pnpm. From the repository root, install RepoLens and explore this checkout.
 
 ```sh
 (cd packages/repolens && pnpm install --frozen-lockfile)
@@ -24,22 +16,52 @@ pnpm onboard .
 pnpm dash
 ```
 
-`pnpm dash` opens `repolens-report/index.html` in your default browser. For a custom output folder, use `pnpm dash ./my-guide`. Read `ONBOARDING.md` in the same folder for the written guide. Use `pnpm onboard` with `--force` to regenerate existing reports.
+Search for `analyze.ts` to reproduce the view above. Follow `scan.ts` to see which files RepoLens reads, or open `imports.ts` to see how it resolves modules.
 
-## Run all tests
+To explore another project, pass its directory and choose a folder for the reports.
 
-After installing RepoLens, install the other packages and run the combined suite.
+```sh
+pnpm onboard ../my-app --out ./my-app-guide
+pnpm dash ./my-app-guide
+```
+
+You can read `ONBOARDING.md` in an editor or open `index.html` in a browser. Both work offline. RepoLens reads the target project without running its code. Review the [report contents](packages/repolens/README.md#scope-and-privacy) before sharing a guide.
+
+## Choose a tool
+
+| I want to… | Tool | What I get |
+| --- | --- | --- |
+| Find entry points and trace a change across files | [RepoLens](packages/repolens/README.md) | A suggested reading order, searchable file tree and JavaScript or TypeScript import map |
+| Recover tasks and engineering decisions in another session | [ProjectMind](packages/projectmind/README.md) | A local Model Context Protocol (MCP) server with 24 tools, SQLite storage and full-text search |
+| Queue a job and check its status | [TaskMesh](packages/taskmesh/README.md) | A BullMQ producer and status CLI backed by Redis. The worker is planned. |
+
+Each package has its own dependencies and lockfile. You can use RepoLens without an MCP client. Only live TaskMesh commands need Redis.
+
+## Try a session handoff
+
+[Connect ProjectMind](apps/documentation/README.md#set-up-and-run-projectmind) to this checkout. In your first session, ask your agent to save the next task.
+
+> Create a task to review how RepoLens handles ignored directories. Save a session with the next step to read `packages/repolens/src/scan.ts` and its tests.
+
+Start another session with the same project root and database.
+
+> Call `generate_handoff`. Which task ID should I pick up, and where should I start reading?
+
+You can also [try a handoff with a queued job](apps/documentation/README.md#try-a-two-session-handoff).
+
+## Contributing
+
+Start with the [source and test map](AGENTS.md). From the repository root, install each package and run the combined suite.
 
 ```sh
 (cd packages/projectmind && pnpm install --frozen-lockfile)
+(cd packages/repolens && pnpm install --frozen-lockfile)
 (cd packages/taskmesh && pnpm install --frozen-lockfile)
 pnpm test
 ```
 
-To enqueue a job and check its status from the root, start Redis and run the CLI.
+The tests use temporary projects and databases. You can run them without Redis or a desktop browser.
 
-```sh
-docker compose -f packages/taskmesh/compose.yaml up -d redis
-job_id="$(pnpm --silent run enqueue 'hello taskmesh')"
-pnpm run status "$job_id"
-```
+### Planned work
+
+The [dashboard](apps/dashboard/README.md), [DBLens](packages/dblens/README.md), [DevCheck](packages/devcheck/README.md), [DocSync](packages/docsync/README.md) and [TraceLens](packages/tracelens/README.md) have design notes only. [Core](packages/core/README.md) reserves a place for shared code.

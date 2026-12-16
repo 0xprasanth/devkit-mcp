@@ -1,40 +1,60 @@
 # RepoLens
 
-RepoLens turns a directory into a suggested reading order, a guide to the folders and an interactive map of local imports. It works offline after installation. The scanned project needs no dependencies, Git repository or running services.
+Give RepoLens a project directory and get a reading guide plus an interactive map of local imports. You can inspect the code offline without installing the target project's dependencies or running its scripts.
+
+![RepoLens import map with analyze.ts selected between its importers and dependencies](../../docs/images/repolens.png)
 
 ## Generate a guide
 
-With Node.js 26 and pnpm, run from the devkit-mcp root.
+Run the CLI from a devkit-mcp checkout with Node.js 26 and pnpm. Install the scanner once, then point it at a directory.
 
 ```sh
 (cd packages/repolens && pnpm install --frozen-lockfile)
 pnpm onboard .
 pnpm dash
-pnpm onboard "/path/to/another project" --out ./other-guide
-pnpm dash ./other-guide
 ```
 
-The default output is `repolens-report/` under the calling directory. Supply `--out` or `-o` for a dedicated destination. Use `--force` to overwrite the two report files. To invoke from any working directory, use `node /absolute/path/to/devkit-mcp/apps/cli/index.ts onboard .`.
+| Command | Result |
+| --- | --- |
+| `pnpm onboard <directory>` | Write `index.html` and `ONBOARDING.md` to `./repolens-report/` under the calling directory |
+| `pnpm onboard <directory> -o <folder>` | Choose a dedicated output folder. You can also use `--out`. |
+| `pnpm onboard <directory> --force` | Replace the existing report pair. Add `-o` to target a custom folder. |
+| `pnpm dash [folder]` | Open the saved HTML in your default browser. Omit the folder for `./repolens-report/`. |
+| `pnpm onboard --help` or `pnpm dash --help` | Show the options for either command |
 
-- Run `pnpm dash` to open the existing `repolens-report/index.html` in your default browser without a server or a new scan. To open a custom report, use `pnpm dash <folder>` or `pnpm dash --out <folder>`. On a headless machine, copy the report folder to a desktop and open `index.html` there.
-- Follow the reading path, pick a directory under **Where things live**, or search the tree by filename or named export. Click a file on either side of the map to follow an import. Browser Back retraces your steps.
-- Read `ONBOARDING.md` for package scripts, dependencies, file roles, exports with line numbers, directly importing tests and scan warnings. Keep it beside the HTML for the download link.
+For example, keep a second project in a separate report folder.
+
+```sh
+pnpm onboard "../another project" --out ./another-guide
+pnpm dash ./another-guide
+```
+
+From outside the toolkit checkout, use `node /absolute/path/to/devkit-mcp/apps/cli/index.ts onboard .`. The CLI runs from source. An npm install of the unscoped `repolens` package would install a different project.
+
+## Read the map
+
+1. Follow **Reading path** for a suggested sequence of entry points, related modules and tests. Under **Where things live**, select a directory to jump to a file in that area.
+2. Search by path or named export. In the screenshot, `cli.ts` imports `analyze.ts`, which imports `scan.ts` and `imports.ts`. Click a neighboring file to follow the connection. Use browser Back to return.
+3. Check **Named exports** for source line numbers. Look up the file in `ONBOARDING.md` for direct test imports, unresolved paths and package details.
+
+On a headless machine, read the Markdown or copy both files to a desktop. Open `index.html` without a server. Keep the two files together for the **Download guide** link.
 
 ## Scope and privacy
 
-The scanner reads regular files without running project code. It honors nested `.gitignore` rules and skips hidden paths, symlinks, common build and dependency trees, lockfiles and the selected output folder. Source files over 1 MiB are listed without parsing. Review reports before sharing. They include filenames, module and symbol names, manifest metadata and short introductions from README.md or PROJECT.md.
-
-JavaScript and TypeScript analysis covers relative imports, re-exports, literal `import()` and `require()`, including extensionless files and directory indexes. Arrows point from an importer to its dependency. Package aliases, computed paths, framework routing and bundler resolution can leave gaps. Imports from tests show direct references, not coverage. Other languages receive a directory map and filename-based suggestions. Entry points come from package manifests, recognizable scripts and conventional filenames.
+- **File discovery.** RepoLens respects nested `.gitignore` files. It skips hidden paths, symlinks, common dependency and build directories, lockfiles and the chosen output folder. It lists source files over 1 MiB without parsing them.
+- **JavaScript and TypeScript.** The scanner uses the TypeScript parser for relative imports, re-exports and literal `import()` and `require()` calls. It checks extensionless paths and directory indexes. Aliases, computed paths and framework conventions can leave gaps. A test importing a file tells you where to look, not which lines it covers.
+- **Other languages.** You can browse the directory map and filename-based suggestions. RepoLens does not trace imports for these files.
+- **Sharing.** Inspect both reports before sharing them. They can include paths, module names, package metadata and excerpts from `README.md` or `PROJECT.md`. Keep private output folders out of version control.
 
 ## Implementation
 
 | Change | Start here |
 | --- | --- |
-| Arguments, destination and overwrite checks | [src/cli.ts](src/cli.ts) and the [root dispatcher](../../apps/cli/index.ts) |
-| Launch an existing HTML report | [src/dash.ts](src/dash.ts) and [browser launcher tests](test/dash.test.ts) |
-| Traversal and ignore rules | [src/scan.ts](src/scan.ts) |
-| TypeScript syntax tree and relative paths | [src/imports.ts](src/imports.ts) |
-| File roles, package entries, reverse links, areas and reading path | [src/analyze.ts](src/analyze.ts) |
+| Arguments, output and overwrite checks | [src/cli.ts](src/cli.ts) and the [root dispatcher](../../apps/cli/index.ts) |
+| Browser launch | [src/dash.ts](src/dash.ts) and [launcher tests](test/dash.test.ts) |
+| Directory traversal and ignore rules | [src/scan.ts](src/scan.ts) |
+| Syntax tree and import resolution | [src/imports.ts](src/imports.ts) |
+| Roles, entry points, reverse links and reading order | [src/analyze.ts](src/analyze.ts) |
 | Markdown and offline HTML | [src/render.ts](src/render.ts) and [src/view/](src/view/) |
 
-Keep the shared report deterministic. Treat all scanned text as untrusted. Use text nodes in the viewer and escape Markdown and inline JSON. Run `pnpm test` here for [temporary directory and CLI tests](test/onboard.test.ts), then run the combined suite at the toolkit root.
+Run `pnpm test` from `packages/repolens`. The [onboarding tests](test/onboard.test.ts) use temporary projects. For changes to the viewer, generate a fresh report and check search, navigation and the Markdown download. Treat text from scanned repositories as untrusted when rendering HTML and Markdown.
