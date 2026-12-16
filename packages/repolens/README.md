@@ -9,12 +9,15 @@ With Node.js 26 and pnpm, run from the devkit-mcp root.
 ```sh
 (cd packages/repolens && pnpm install --frozen-lockfile)
 pnpm onboard .
+pnpm dash
 pnpm onboard "/path/to/another project" --out ./other-guide
+pnpm dash ./other-guide
 ```
 
 The default output is `repolens-report/` under the calling directory. Supply `--out` or `-o` for a dedicated destination. Use `--force` to overwrite the two report files. To invoke from any working directory, use `node /absolute/path/to/devkit-mcp/apps/cli/index.ts onboard .`.
 
-- Open `index.html` directly in a browser. Follow the reading path, pick a directory under **Where things live**, or search the tree by filename or named export. Click a file on either side of the map to follow an import. Browser Back retraces your steps.
+- Run `pnpm dash` to open the existing `repolens-report/index.html` in your default browser without a server or a new scan. To open a custom report, use `pnpm dash <folder>` or `pnpm dash --out <folder>`. On a headless machine, copy the report folder to a desktop and open `index.html` there.
+- Follow the reading path, pick a directory under **Where things live**, or search the tree by filename or named export. Click a file on either side of the map to follow an import. Browser Back retraces your steps.
 - Read `ONBOARDING.md` for package scripts, dependencies, file roles, exports with line numbers, directly importing tests and scan warnings. Keep it beside the HTML for the download link.
 
 ## Scope and privacy
@@ -28,6 +31,7 @@ JavaScript and TypeScript analysis covers relative imports, re-exports, literal 
 | Change | Start here |
 | --- | --- |
 | Arguments, destination and overwrite checks | [src/cli.ts](src/cli.ts) and the [root dispatcher](../../apps/cli/index.ts) |
+| Launch an existing HTML report | [src/dash.ts](src/dash.ts) and [browser launcher tests](test/dash.test.ts) |
 | Traversal and ignore rules | [src/scan.ts](src/scan.ts) |
 | TypeScript syntax tree and relative paths | [src/imports.ts](src/imports.ts) |
 | File roles, package entries, reverse links, areas and reading path | [src/analyze.ts](src/analyze.ts) |

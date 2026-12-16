@@ -21,9 +21,10 @@ With Node.js 26 and pnpm, run these commands from the toolkit root. Replace `.` 
 ```sh
 (cd packages/repolens && pnpm install --frozen-lockfile)
 pnpm onboard .
+pnpm dash
 ```
 
-Open `repolens-report/index.html` in a browser to trace local imports or read `repolens-report/ONBOARDING.md`. Choose a fresh directory with `--out` or refresh existing reports with `--force`.
+`pnpm dash` opens `repolens-report/index.html` in your default browser. For a custom output folder, use `pnpm dash ./my-guide`. Read `ONBOARDING.md` in the same folder for the written guide. Use `pnpm onboard` with `--force` to regenerate existing reports.
 
 ## Run all tests
 

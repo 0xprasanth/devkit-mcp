@@ -20,9 +20,10 @@ From the toolkit root, install the scanner and point it at a project.
 ```sh
 (cd packages/repolens && pnpm install --frozen-lockfile)
 pnpm onboard ./packages/projectmind --out ./repolens-report
+pnpm dash
 ```
 
-Open `repolens-report/index.html` locally. Use the reading path to step through entry points, follow the arrows to other files and search for named exports. Read `ONBOARDING.md` in the same directory for package scripts, the directory guide and a full file index. Use `--force` only to replace an existing report pair.
+`pnpm dash` opens the local HTML in your default browser. If you chose another output directory, pass it to `pnpm dash --out <folder>`. Use the reading path to step through entry points, follow the arrows to other files and search for named exports. Read `ONBOARDING.md` in the same directory for package scripts, the directory guide and a full file index. Use `--force` only to replace an existing report pair.
 
 ## Set up and run ProjectMind
 
