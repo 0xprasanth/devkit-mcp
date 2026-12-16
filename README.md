@@ -2,6 +2,8 @@
 
 A modular developer toolkit. [ProjectMind](packages/projectmind/README.md) gives coding agents persistent project context through MCP. [TaskMesh](packages/taskmesh/PROJECT.md) enqueues jobs and checks their status in Redis.
 
+For feature work, start with [AGENTS.md](AGENTS.md). It maps changes to source files, package guides and tests. [PROJECT.md](PROJECT.md) covers repository-wide session handoffs.
+
 | Directory | Purpose |
 | --- | --- |
 | `packages/projectmind/`, `packages/taskmesh/` | Independently runnable capabilities, each with its own dependencies and tests |
