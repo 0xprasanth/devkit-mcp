@@ -1,9 +1,10 @@
 # devkit-mcp setup and usage
 
-This repository contains two TypeScript projects. ProjectMind gives coding agents persistent project context through the Model Context Protocol (MCP). TaskMesh is a Redis-backed job queue prototype that doubles as a practical test of handing work from one coding session to another.
+RepoLens maps codebases, ProjectMind keeps project context across sessions, and TaskMesh runs a Redis-backed job queue prototype.
 
 | Tool | What it does |
 | --- | --- |
+| [RepoLens](../../packages/repolens/README.md) | Builds a local Markdown guide and a searchable HTML file tree with JavaScript and TypeScript import links. |
 | [ProjectMind](../../packages/projectmind/README.md) | Runs a local MCP server over standard input and output. It reads a project's `PROJECT.md` and stores decisions, notes, tasks, bugs, and session summaries in SQLite. |
 | [TaskMesh](../../packages/taskmesh/PROJECT.md) | Enqueues uppercase jobs with BullMQ and checks their status in Redis. The current milestone covers the producer and status CLI. Implementing the worker is the next milestone. |
 
@@ -11,6 +12,17 @@ This repository contains two TypeScript projects. ProjectMind gives coding agent
 
 - Node.js 26 and pnpm. ProjectMind pins pnpm 12.26.0 in its package manifest.
 - Docker with the Compose plugin to run the Redis instance supplied with TaskMesh. ProjectMind and the automated tests run without Redis.
+
+## Explore a directory with RepoLens
+
+From the toolkit root, install the scanner and point it at a project.
+
+```sh
+(cd packages/repolens && pnpm install --frozen-lockfile)
+pnpm onboard ./packages/projectmind --out ./repolens-report
+```
+
+Open `repolens-report/index.html` locally. Use the reading path to step through entry points, follow the arrows to other files and search for named exports. Read `ONBOARDING.md` in the same directory for package scripts, the directory guide and a full file index. Use `--force` only to replace an existing report pair.
 
 ## Set up and run ProjectMind
 
@@ -70,7 +82,7 @@ TaskMesh uses the `taskmesh` queue and defaults to `redis://127.0.0.1:6379`. Set
 
 ## Tests
 
-Run both suites from the repository root after installing dependencies.
+Run all three suites from the repository root after installing dependencies.
 
 ```sh
 pnpm test

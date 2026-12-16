@@ -1,0 +1,16 @@
+{
+  "name": "repolens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=26" },
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "onboard": "node src/cli.ts",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "ignore": "7.0.5",
+    "typescript": "5.9.3"
+  }
+}

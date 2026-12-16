@@ -1,20 +1,33 @@
 # devkit-mcp
 
-A modular developer toolkit. [ProjectMind](packages/projectmind/README.md) gives coding agents persistent project context through MCP. [TaskMesh](packages/taskmesh/PROJECT.md) enqueues jobs and checks their status in Redis.
+A modular developer toolkit. [RepoLens](packages/repolens/README.md) turns a project directory into an onboarding guide and an interactive code map. [ProjectMind](packages/projectmind/README.md) gives coding agents persistent project context through MCP. [TaskMesh](packages/taskmesh/PROJECT.md) enqueues jobs and checks their status in Redis.
 
 For feature work, start with [AGENTS.md](AGENTS.md). It maps changes to source files, package guides and tests. [PROJECT.md](PROJECT.md) covers repository-wide session handoffs.
 
 | Directory | Purpose |
 | --- | --- |
-| `packages/projectmind/`, `packages/taskmesh/` | Independently runnable capabilities, each with its own dependencies and tests |
+| `packages/projectmind/`, `packages/repolens/`, `packages/taskmesh/` | Independently runnable capabilities, each with its own dependencies and tests |
 | `packages/core/` | Reserved for shared code |
-| `packages/repolens/`, `docsync/`, `dblens/`, `devcheck/`, `tracelens/` under `packages/` | Upcoming capabilities |
-| `apps/cli/` | Command-line entry point for TaskMesh |
+| `docsync/`, `dblens/`, `devcheck/`, `tracelens/` under `packages/` | Upcoming capabilities |
+| `apps/cli/` | Command-line entry point for RepoLens and TaskMesh |
 | `apps/dashboard/` | Upcoming dashboard |
 | [apps/documentation/](apps/documentation/README.md) | Installation, MCP configuration, CLI usage, and the two-session handoff |
 | `tests/` | Runs the package suites together |
 
-With Node.js 26 and pnpm, run these commands from the repository root.
+## Explore a codebase
+
+With Node.js 26 and pnpm, run these commands from the toolkit root. Replace `.` with a directory to explore another project.
+
+```sh
+(cd packages/repolens && pnpm install --frozen-lockfile)
+pnpm onboard .
+```
+
+Open `repolens-report/index.html` in a browser to trace local imports or read `repolens-report/ONBOARDING.md`. Choose a fresh directory with `--out` or refresh existing reports with `--force`.
+
+## Run all tests
+
+After installing RepoLens, install the other packages and run the combined suite.
 
 ```sh
 (cd packages/projectmind && pnpm install --frozen-lockfile)

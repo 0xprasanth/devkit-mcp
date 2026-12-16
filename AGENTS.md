@@ -7,7 +7,8 @@ Start with `git status --short --branch`. Preserve existing edits. Pick the row 
 | MCP tools, resources, prompts, handoffs | `packages/projectmind/server-runtime.ts` registers each group | [ProjectMind](docs/agents/projectmind.md) |
 | SQLite, search, links, migrations | `packages/projectmind/src/storage/` and `packages/projectmind/drizzle/` | [Storage changes](docs/agents/projectmind.md#storage-changes) |
 | Project selection, errors, installed executable | Under `packages/projectmind/`, see `resolve-project-paths.ts`, `src/errors.ts`, `bin/projectmind-mcp.js` | [Launch and packaging](docs/agents/projectmind.md#launch-and-packaging) |
-| CLI, queue, Redis, planned worker | `apps/cli/index.ts` imports `packages/taskmesh/src/cli.ts`, which uses `jobs.ts` | [TaskMesh](docs/agents/taskmesh.md) |
+| Codebase onboarding, file tree, import map | `apps/cli/index.ts` dispatches `onboard` to `packages/repolens/src/cli.ts` | [RepoLens](packages/repolens/README.md#implementation) |
+| Queue, Redis, planned worker | `apps/cli/index.ts` forwards queue commands to `packages/taskmesh/src/cli.ts`, which uses `jobs.ts` | [TaskMesh](docs/agents/taskmesh.md) |
 | New capability or application | Read the target directory's README and [repository overview](PROJECT.md) | [Adding a package](#adding-a-package) |
 | Setup, usage or MCP client configuration | [Setup guide](apps/documentation/README.md) and the relevant package's `PROJECT.md` | [Root README](README.md) |
 
@@ -17,6 +18,7 @@ Use Node.js 26 with SQLite FTS5. The root and ProjectMind pin pnpm 12.26.0. Each
 
 ```sh
 (cd packages/projectmind && pnpm install --frozen-lockfile)
+(cd packages/repolens && pnpm install --frozen-lockfile)
 (cd packages/taskmesh && pnpm install --frozen-lockfile)
 ```
 
@@ -29,6 +31,7 @@ Use Node.js 26 with SQLite FTS5. The root and ProjectMind pin pnpm 12.26.0. Each
 | ProjectMind | `(cd packages/projectmind && pnpm test && pnpm typecheck)` |
 | ProjectMind build or distribution | `(cd packages/projectmind && pnpm build)` and the [installed check](docs/agents/projectmind.md#launch-and-packaging) for package changes |
 | TaskMesh | `(cd packages/taskmesh && pnpm test)` and the [Redis check](docs/agents/taskmesh.md#live-redis-check) for queue behavior |
+| RepoLens | `(cd packages/repolens && pnpm test)` and `pnpm onboard . --out "$(mktemp -d)"` to inspect both outputs |
 | Combined suite | `pnpm test` or its underlying command `node --test --test-isolation=none tests/toolkit.test.mjs` |
 
 ## Adding a package

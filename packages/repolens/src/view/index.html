@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>RepoLens</title>
+<style>/* styles */</style>
+</head>
+<body>
+<header>
+  <strong><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path fill="none" stroke="#64dfc4" stroke-width="2.6" d="M5 6h9v18h10M14 15h10"/><g fill="#f2fffd"><circle cx="5" cy="6" r="3"/><circle cx="24" cy="15" r="3"/><circle cx="24" cy="24" r="3"/></g></svg>RepoLens</strong>
+  <span id="repo"></span>
+  <a href="ONBOARDING.md" download>Download guide ↓</a>
+</header>
+<div class="workspace">
+  <aside>
+    <div class="rail">
+      <h2>Files <span id="count"></span></h2>
+      <input id="search" type="search" aria-label="Search files and exports" placeholder="Find a file or export…" autocomplete="off">
+    </div>
+    <nav id="tree" aria-label="Project files"></nav>
+  </aside>
+  <main>
+    <div id="tour">
+      <label for="steps">Reading path</label>
+      <select id="steps" aria-label="Suggested reading order"></select>
+      <button id="prev" aria-label="Previous step">←</button>
+      <button id="next" aria-label="Next step">→</button>
+    </div>
+    <div id="summary"></div>
+    <section id="graph" aria-label="Local import map"></section>
+    <div id="details"></div>
+    <section id="areas" aria-label="Project overview"></section>
+    <footer>Arrows follow local JavaScript and TypeScript imports. File roles and suggested starting points are estimates. <span id="warnings"></span></footer>
+  </main>
+</div>
+<script id="report" type="application/json">/* report */</script>
+<script>/* controls */</script>
+</body>
+</html>

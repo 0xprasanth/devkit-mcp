@@ -1,0 +1,93 @@
+:root { --ink:#163449; --muted:#536a7c; --edge:#d7e2e8; --teal:#076c61; --blue:#345abc; --rail:clamp(250px,23vw,340px); }
+* { box-sizing:border-box }
+body { margin:0; color:var(--ink); font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+a { color:inherit; text-decoration:none }
+a:hover { text-decoration:underline }
+button,input,select { font:inherit; color:inherit; border:1px solid #c4d4dc; border-radius:7px; background:white; padding:6px 10px; min-width:0 }
+button,select,summary { cursor:pointer }
+button:hover:enabled { background:#edf9f7 }
+button:disabled { opacity:.4; cursor:default }
+:focus-visible { outline:3px solid #2889db; outline-offset:2px }
+header,header strong,.rail h2,#tour,.title { display:flex; align-items:center; gap:12px }
+header { height:62px; padding:0 25px; color:white; background:#133345; gap:22px }
+header strong { font-size:19px; letter-spacing:-.7px; gap:8px }
+header a { margin-left:auto; font-size:14px; white-space:nowrap; color:#a6f4e1 }
+#repo { border-left:1px solid #537080; padding-left:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.workspace { display:grid; grid-template-columns:var(--rail) minmax(0,1fr); height:calc(100dvh - 62px) }
+aside { background:#f5f8fa; border-right:1px solid var(--edge); display:flex; flex-direction:column; min-height:0 }
+.rail { padding:22px 18px 14px }
+h2 { font-size:16px; margin:0 0 12px }
+#count,small,footer,.path { color:var(--muted); font-size:13px; font-weight:400 }
+input { width:100%; font-size:14px; padding:9px 12px }
+nav,main { overflow:auto }
+nav { padding:0 12px 20px; font:13px/1.7 ui-monospace,monospace }
+nav a,summary { display:block; white-space:nowrap; width:max-content; min-width:100%; padding:4px 8px; border-radius:5px }
+summary { font-weight:600; list-style:none }
+summary::-webkit-details-marker { display:none }
+summary::before { content:"▸"; color:var(--muted); margin-right:8px }
+details[open]>summary::before { content:"▾" }
+details>div { margin-left:14px; padding-left:4px; border-left:1px solid var(--edge) }
+nav a::before { content:""; display:inline-block; width:8px; height:10px; margin-right:9px; border:1px solid #8ca0b1; border-radius:2px }
+nav a:hover,summary:hover { background:#e8eff3; text-decoration:none }
+nav a[aria-current] { background:#d0eee8; color:#07594f; font-weight:700 }
+nav a[aria-current]::before { background:var(--teal); border-color:var(--teal) }
+main { padding:0 clamp(18px,4vw,68px) 36px; min-width:0 }
+main>* { max-width:1200px; margin:auto }
+#tour { padding:20px 0; border-bottom:1px solid var(--edge); gap:6px; font-size:14px }
+#tour label { font-weight:600; margin-right:auto; white-space:nowrap }
+#tour select { max-width:65%; text-overflow:ellipsis; font-size:13px; height:34px }
+#tour button { line-height:20px; font-size:18px }
+#summary { padding:24px 0; overflow-wrap:anywhere }
+.path,.chip,.node small { font-family:ui-monospace,monospace }
+h1 { font-size:clamp(24px,3vw,38px); letter-spacing:-1px; margin:2px 0; line-height:1.3 }
+.title { flex-wrap:wrap; gap:10px }
+.badge { color:var(--teal); background:#dcf4eb; padding:2px 9px; border-radius:6px; font-size:13px; font-weight:600 }
+p { color:var(--muted); margin:6px 0 0; max-width:80ch }
+#graph { display:grid; position:relative; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:7%; background:radial-gradient(#dce6ec .85px,transparent 1px) 0 0/14px 14px,#f7fafc; border:1px solid var(--edge); border-radius:14px; padding:22px 2.6% 26px; min-height:275px }
+#graph>svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.lane { display:flex; flex-direction:column; min-width:0; position:relative }
+.lane h2 { font-size:13px; margin:0 0 16px; text-align:center; color:var(--muted) }
+.nodes { flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px }
+.node { display:block; background:white; border:1px solid #b5cadd; padding:12px; border-radius:8px; overflow-wrap:anywhere; box-shadow:0 2px 3px #1835490a; font-size:14px }
+.node small { display:block; font-size:11px; margin-top:3px }
+a.node:hover { border-color:var(--blue); text-decoration:none; color:var(--blue) }
+.focus { background:var(--teal); color:white; border:1px solid var(--teal); padding:18px 12px }
+.focus small { color:#cef8ef }
+.none { text-align:center; color:var(--muted); font-size:13px }
+.nodes button { font-size:12px; align-self:center }
+#details { display:flex; flex-wrap:wrap; gap:24px; padding:24px 0 }
+#details section { flex:1 1 300px; min-width:0 }
+#areas a { display:grid; grid-template-columns:22% 1fr 19%; align-items:center; gap:14px; padding:14px 0; border-top:1px solid var(--edge); font-size:14px; overflow-wrap:anywhere }
+#areas a:hover { background:#f5fafb; text-decoration:none }
+#areas small { display:block }
+#areas span { color:var(--muted) }
+#areas code { color:var(--teal); font-size:13px; text-align:right }
+.chip { display:inline-block; margin:0 5px 6px 0; padding:4px 8px; border-radius:5px; background:#eef3f8; font-size:13px; overflow-wrap:anywhere; max-width:100% }
+.chip small { font-size:12px; margin-left:7px }
+footer { border-top:1px solid var(--edge); padding:16px 0 }
+[hidden] { display:none!important }
+@media(max-width:900px) {
+  #graph { grid-template-columns:1fr; gap:20px; padding:18px }
+  #graph>svg { display:none }
+  .lane h2 { margin-bottom:6px; text-align:left }
+  .nodes { gap:5px }
+  .node { padding:9px 12px }
+  .none { text-align:left }
+}
+@media(max-width:720px) {
+  #areas a { grid-template-columns:1fr 1fr; gap:6px }
+  #areas span { grid-column:1/-1; grid-row:2 }
+  header { height:54px; gap:10px; padding:0 14px }
+  header strong { font-size:16px }
+  #repo { padding-left:10px; font-size:13px }
+  header a { font-size:12px }
+  .workspace { height:auto; display:block }
+  aside { border-bottom:1px solid var(--edge) }
+  .rail { padding:12px 16px 6px }
+  .rail h2 { display:none }
+  nav { max-height:122px; padding-bottom:10px }
+  #tour { flex-wrap:wrap; padding:12px 0 }
+  #tour label { width:100% }
+  #tour select { flex:1; max-width:none }
+  #summary { padding:16px 0 }
+}
