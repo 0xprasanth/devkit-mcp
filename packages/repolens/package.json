@@ -1,5 +1,5 @@
 {
-  "name": "@0xprasanth/repolens",
+  "name": "@arp08/repolens",
   "version": "0.1.0",
   "description": "Generate a Markdown onboarding guide and an offline, interactive import map for a local codebase.",
   "license": "ISC",

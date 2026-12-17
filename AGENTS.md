@@ -8,6 +8,7 @@ Start with `git status --short --branch`. Preserve existing edits. Pick the row 
 | SQLite, search, links, migrations | `packages/projectmind/src/storage/` and `packages/projectmind/drizzle/` | [Storage changes](docs/agents/projectmind.md#storage-changes) |
 | Project selection, errors, installed executable | Under `packages/projectmind/`, see `resolve-project-paths.ts`, `src/errors.ts`, `bin/projectmind-mcp.js` | [Launch and packaging](docs/agents/projectmind.md#launch-and-packaging) |
 | Codebase onboarding, file tree, import map | `apps/cli/index.ts` routes `onboard` and `dash` to `cli.ts` and `dash.ts` under `packages/repolens/src/` | [RepoLens](packages/repolens/README.md#implementation) |
+| RepoLens npm releases | `.github/workflows/publish-repolens.yml` runs on pushes to `main-npm`. Version selection lives in `packages/repolens/scripts/prepare-release.mjs`. | [Release guide](packages/repolens/RELEASING.md) |
 | Queue, Redis, planned worker | `apps/cli/index.ts` forwards queue commands to `packages/taskmesh/src/cli.ts`, which uses `jobs.ts` | [TaskMesh](docs/agents/taskmesh.md) |
 | New capability or application | Read the target directory's README and [repository overview](PROJECT.md) | [Adding a package](#adding-a-package) |
 | Setup, usage or MCP client configuration | [Setup guide](apps/documentation/README.md) and the relevant package's `PROJECT.md` | [Root README](README.md) |

@@ -9,19 +9,19 @@ Give RepoLens a project directory and get a reading guide plus an interactive ma
 Use Node.js 22 or newer for the packaged CLI. To try it before publication, [run from source](#implementation). Once the release is on npm, run the scoped package with npx from the project you want to explore.
 
 ```sh
-npx @0xprasanth/repolens onboard .
-npx @0xprasanth/repolens dash
+npx @arp08/repolens onboard .
+npx @arp08/repolens dash
 ```
 
 For repeated use, install the CLI once.
 
 ```sh
-npm install -g @0xprasanth/repolens
+npm install -g @arp08/repolens
 repolens onboard "../another project" --out ./another-guide
 repolens dash ./another-guide
 ```
 
-The npm package is **`@0xprasanth/repolens`** and the executable is **`repolens`**. The unscoped npm package belongs to a different project.
+The npm package is **`@arp08/repolens`** and the executable is **`repolens`**. The unscoped npm package belongs to a different project.
 
 ## Commands
 

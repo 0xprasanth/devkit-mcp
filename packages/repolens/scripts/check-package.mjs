@@ -13,6 +13,9 @@ try {
   writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "consumer", private: true }));
   execFileSync("npm", ["install", "--ignore-scripts", "--omit=dev", "--no-audit", "--no-fund", resolve(tarball)],
     { cwd, stdio: "inherit" });
+  const consumer = JSON.parse(readFileSync(join(cwd, "package.json"), "utf8"));
+  assert.deepEqual(Object.keys(consumer.dependencies), [manifest.name],
+    "Tarball package name differs from package.json. Rebuild with npm pack.");
   const bin = join(cwd, "node_modules", ".bin", "repolens");
   const run = (...args) => execFileSync(bin, args, { cwd, encoding: "utf8", timeout: 15000 });
   assert.equal(run("--version").trim(), manifest.version);
