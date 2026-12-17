@@ -4,12 +4,12 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
-const usage = `Usage: pnpm dash [report-folder]
+export function dash(args: string[], launcher = "pnpm") {
+  const usage = `Usage: ${launcher} dash [report-folder]
   Open the local index.html in ./repolens-report by default.
   -o, --out    Specify the report folder instead of a positional argument
   -h, --help   Show this help`;
 
-export function dash(args: string[]) {
   try {
     const { positionals, values } = parseArgs({ args, allowPositionals: true, options: {
       out: { type: "string", short: "o" }, help: { type: "boolean", short: "h" }
@@ -21,7 +21,7 @@ export function dash(args: string[]) {
     }
     const file = resolve(folder, "index.html");
     if (!statSync(file, { throwIfNoEntry: false })?.isFile()) {
-      throw new Error(`No report at ${file}. Run pnpm onboard <directory> first or pass the report folder to pnpm dash.`);
+      throw new Error(`No report at ${file}. Run ${launcher} onboard <directory> first or pass the report folder to ${launcher} dash.`);
     }
 
     const url = pathToFileURL(file).href;

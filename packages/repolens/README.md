@@ -2,34 +2,37 @@
 
 Give RepoLens a project directory and get a reading guide plus an interactive map of local imports. You can inspect the code offline without installing the target project's dependencies or running its scripts.
 
-![RepoLens import map with analyze.ts selected between its importers and dependencies](../../docs/images/repolens.png)
+![RepoLens import map with analyze.ts selected between its importers and dependencies](https://raw.githubusercontent.com/0xprasanth/devkit-mcp/main/docs/images/repolens.png)
 
-## Generate a guide
+## Quick start
 
-Run the CLI from a devkit-mcp checkout with Node.js 26 and pnpm. Install the scanner once, then point it at a directory.
+Use Node.js 22 or newer for the packaged CLI. To try it before publication, [run from source](#implementation). Once the release is on npm, run the scoped package with npx from the project you want to explore.
 
 ```sh
-(cd packages/repolens && pnpm install --frozen-lockfile)
-pnpm onboard .
-pnpm dash
+npx @0xprasanth/repolens onboard .
+npx @0xprasanth/repolens dash
 ```
+
+For repeated use, install the CLI once.
+
+```sh
+npm install -g @0xprasanth/repolens
+repolens onboard "../another project" --out ./another-guide
+repolens dash ./another-guide
+```
+
+The npm package is **`@0xprasanth/repolens`** and the executable is **`repolens`**. The unscoped npm package belongs to a different project.
+
+## Commands
 
 | Command | Result |
 | --- | --- |
-| `pnpm onboard <directory>` | Write `index.html` and `ONBOARDING.md` to `./repolens-report/` under the calling directory |
-| `pnpm onboard <directory> -o <folder>` | Choose a dedicated output folder. You can also use `--out`. |
-| `pnpm onboard <directory> --force` | Replace the existing report pair. Add `-o` to target a custom folder. |
-| `pnpm dash [folder]` | Open the saved HTML in your default browser. Omit the folder for `./repolens-report/`. |
-| `pnpm onboard --help` or `pnpm dash --help` | Show the options for either command |
-
-For example, keep a second project in a separate report folder.
-
-```sh
-pnpm onboard "../another project" --out ./another-guide
-pnpm dash ./another-guide
-```
-
-From outside the toolkit checkout, use `node /absolute/path/to/devkit-mcp/apps/cli/index.ts onboard .`. The CLI runs from source. An npm install of the unscoped `repolens` package would install a different project.
+| `repolens onboard <directory>` | Write `index.html` and `ONBOARDING.md` to `./repolens-report/` under the calling directory |
+| `repolens onboard <directory> -o <folder>` | Choose a dedicated output folder. You can also use `--out`. |
+| `repolens onboard <directory> --force` | Replace the existing report pair. Add `-o` to target a custom folder. |
+| `repolens dash [folder]` | Open the saved HTML in your default browser. Omit the folder for `./repolens-report/`. |
+| `repolens --version` | Print the installed version |
+| `repolens onboard --help` or `repolens dash --help` | Show command options |
 
 ## Read the map
 
@@ -48,13 +51,25 @@ On a headless machine, read the Markdown or copy both files to a desktop. Open `
 
 ## Implementation
 
+For development, use Node.js 26 and pnpm in the [devkit-mcp repository](https://github.com/0xprasanth/devkit-mcp). From its root, run the CLI from source.
+
+```sh
+(cd packages/repolens && pnpm install --frozen-lockfile)
+pnpm onboard .
+pnpm dash
+```
+
 | Change | Start here |
 | --- | --- |
-| Arguments, output and overwrite checks | [src/cli.ts](src/cli.ts) and the [root dispatcher](../../apps/cli/index.ts) |
-| Browser launch | [src/dash.ts](src/dash.ts) and [launcher tests](test/dash.test.ts) |
-| Directory traversal and ignore rules | [src/scan.ts](src/scan.ts) |
-| Syntax tree and import resolution | [src/imports.ts](src/imports.ts) |
-| Roles, entry points, reverse links and reading order | [src/analyze.ts](src/analyze.ts) |
-| Markdown and offline HTML | [src/render.ts](src/render.ts) and [src/view/](src/view/) |
+| Arguments, output and overwrite checks | [src/cli.ts](https://github.com/0xprasanth/devkit-mcp/blob/main/packages/repolens/src/cli.ts) and the [root dispatcher](https://github.com/0xprasanth/devkit-mcp/blob/main/apps/cli/index.ts) |
+| Browser launch | [src/dash.ts](https://github.com/0xprasanth/devkit-mcp/blob/main/packages/repolens/src/dash.ts) and [launcher tests](https://github.com/0xprasanth/devkit-mcp/blob/main/packages/repolens/test/dash.test.ts) |
+| Directory traversal and ignore rules | [src/scan.ts](https://github.com/0xprasanth/devkit-mcp/blob/main/packages/repolens/src/scan.ts) |
+| Syntax tree and import resolution | [src/imports.ts](https://github.com/0xprasanth/devkit-mcp/blob/main/packages/repolens/src/imports.ts) |
+| Roles, entry points, reverse links and reading order | [src/analyze.ts](https://github.com/0xprasanth/devkit-mcp/blob/main/packages/repolens/src/analyze.ts) |
+| Markdown and offline HTML | [src/render.ts](https://github.com/0xprasanth/devkit-mcp/blob/main/packages/repolens/src/render.ts) and [src/view/](https://github.com/0xprasanth/devkit-mcp/tree/main/packages/repolens/src/view/) |
 
-Run `pnpm test` from `packages/repolens`. The [onboarding tests](test/onboard.test.ts) use temporary projects. For changes to the viewer, generate a fresh report and check search, navigation and the Markdown download. Treat text from scanned repositories as untrusted when rendering HTML and Markdown.
+Run `pnpm test` from `packages/repolens`. The [onboarding tests](https://github.com/0xprasanth/devkit-mcp/blob/main/packages/repolens/test/onboard.test.ts) use temporary projects. For changes to the viewer, generate a fresh report and check search, navigation and the Markdown download. Treat text from scanned repositories as untrusted when rendering HTML and Markdown.
+
+## License
+
+ISC. See the LICENSE file included in the package.

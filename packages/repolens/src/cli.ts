@@ -4,13 +4,13 @@ import { parseArgs } from "node:util";
 import { analyze } from "./analyze.ts";
 import { html, markdown } from "./render.ts";
 
-const usage = `Usage: pnpm onboard <directory> [--out <folder>] [--force]
+export function run(args: string[], launcher = "pnpm") {
+  const usage = `Usage: ${launcher} onboard <directory> [--out <folder>] [--force]
   Generate index.html and ONBOARDING.md in ./repolens-report by default.
   -o, --out    Select another report directory
   --force      Replace existing report files
   -h, --help   Show this help`;
 
-export function run(args: string[]) {
   try {
     const { positionals, values } = parseArgs({ args, allowPositionals: true, options: {
       out: { type: "string", short: "o", default: "repolens-report" },

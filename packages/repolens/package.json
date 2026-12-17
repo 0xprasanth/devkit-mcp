@@ -1,11 +1,36 @@
 {
-  "name": "repolens",
+  "name": "@0xprasanth/repolens",
   "version": "0.1.0",
-  "private": true,
+  "description": "Generate a Markdown onboarding guide and an offline, interactive import map for a local codebase.",
+  "license": "ISC",
+  "keywords": ["cli", "codebase", "onboarding", "dependency-graph", "typescript"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/0xprasanth/devkit-mcp.git",
+    "directory": "packages/repolens"
+  },
+  "homepage": "https://github.com/0xprasanth/devkit-mcp/tree/main/packages/repolens#readme",
+  "bugs": {
+    "url": "https://github.com/0xprasanth/devkit-mcp/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "bin": {
+    "repolens": "bin/repolens.js"
+  },
+  "files": ["bin/repolens.js", "dist/*.js", "dist/view/index.html", "dist/view/map.css", "dist/view/map.js"],
   "type": "module",
-  "engines": { "node": ">=26" },
+  "engines": {
+    "node": ">=22"
+  },
   "packageManager": "pnpm@12.26.0",
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit",
+    "prepack": "npm run build",
+    "check:package": "node scripts/check-package.mjs",
     "onboard": "node src/cli.ts",
     "dash": "node src/dash.ts",
     "test": "node --test test/*.test.ts"
@@ -13,5 +38,8 @@
   "dependencies": {
     "ignore": "7.0.5",
     "typescript": "5.9.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5"
   }
 }
