@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080916">
+  <title>RepoLens — Map your codebase</title>
+  <meta name="description" content="Explore a local codebase with an interactive JavaScript and TypeScript import map and a Markdown onboarding guide. Try the RepoLens CLI with npx.">
+  <link rel="icon" href="lens.svg">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M3 15v6h6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="folder" viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h6l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></symbol>
+  </svg>
+  <div class="landscape">
+    <header>
+      <a class="brand" href="./"><img src="lens.svg" alt="" width="40" height="32">RepoLens</a>
+      <nav aria-label="Main">
+        <a href="#demo">Live demo</a>
+        <a href="#start">Quick start</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <button id="theme" type="button" hidden>
+        <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+        </svg>
+        <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+        </svg>
+      </button>
+      <a class="github" href="https://github.com/0xprasanth/devkit-mcp/tree/main/packages/repolens">
+        <svg viewBox="0 0 16 16" aria-hidden="true" class="github-mark"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.39v-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.81.05 1.23.83 1.23.83.71 1.23 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.88.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.66 7.66 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.08-1.88 3.76-3.66 3.96.29.25.54.73.54 1.48v2.19c0 .22.15.46.55.39A8 8 0 0 0 8 0Z"/></svg>
+        GitHub <svg aria-hidden="true"><use href="#external"/></svg>
+      </a>
+    </header>
+    <main>
+      <section class="intro">
+        <h1>Map your codebase.</h1>
+        <p>RepoLens turns a local repository into an interactive import map and a Markdown guide you can explore offline.</p>
+        <div class="command">
+          <code>npx @arp08/repolens onboard .</code>
+          <button aria-label="Copy onboard command" title="Copy command"><svg aria-hidden="true"><use href="#copy"/></svg></button>
+          <span role="status"></span>
+        </div>
+      </section>
+      <section id="demo" aria-label="Interactive example of RepoLens imports">
+        <noscript>Enable JavaScript to explore the sample import map.</noscript>
+        <div class="window">
+          <div class="bar">
+            <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h13v18h-3M5 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h2M3 19a2 2 0 0 1 2-2h13M7 7v1m0 3v1M9 20v3l1.5-1 1.5 1v-3"/></svg>repolens <span>/</span> <span>Import map</span></div>
+            <button id="resize" aria-label="Expand demo" title="Expand demo"><svg aria-hidden="true"><use href="#expand"/></svg></button>
+          </div>
+          <div class="workspace">
+            <aside>
+              <label class="search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                <input type="search" aria-label="Search files and exports" placeholder="Search files…" autocomplete="off">
+              </label>
+              <div id="files"></div>
+              <p id="empty" hidden>No matching files</p>
+            </aside>
+            <div class="viewer">
+              <select aria-label="Choose a file"></select>
+              <div id="graph">
+                <svg class="edges" aria-hidden="true"></svg>
+                <div class="lane"><h2>Imported by</h2><div></div></div>
+                <div class="lane"><h2>Selected file</h2><div></div></div>
+                <div class="lane"><h2>Imports</h2><div></div></div>
+              </div>
+              <div class="exports" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <dialog aria-label="Expanded import map"></dialog>
+      <div class="reading">
+        <p class="caption">Explore RepoLens’s own source files. Select a file to follow its imports.</p>
+        <section id="start">
+          <h2>Quick start</h2>
+          <p>Open a terminal in your project folder with Node.js 22 or newer.</p>
+          <h3>Generate the reports</h3>
+          <div class="command">
+            <code>npx @arp08/repolens onboard .</code>
+            <button aria-label="Copy onboard command" title="Copy command"><svg aria-hidden="true"><use href="#copy"/></svg></button>
+            <span role="status"></span>
+          </div>
+          <p>Start with the suggested reading order in <code>repolens-report/ONBOARDING.md</code>. It points you to entry files, named exports and related tests.</p>
+          <h3>Open the interactive map</h3>
+          <div class="command">
+            <code>npx @arp08/repolens dash</code>
+            <button aria-label="Copy dash command" title="Copy command"><svg aria-hidden="true"><use href="#copy"/></svg></button>
+            <span role="status"></span>
+          </div>
+          <p>Search by filename or export, then follow the connections. You can reopen <code>repolens-report/index.html</code> directly in your browser at any time.</p>
+          <a href="https://www.npmjs.com/package/@arp08/repolens">View package on npm <svg aria-hidden="true"><use href="#external"/></svg></a>
+        </section>
+        <section id="faq">
+          <h2>FAQ</h2>
+          <details>
+            <summary>Does my code leave my machine?</summary>
+            <p>RepoLens scans local files without uploading or executing your project. The first npx run may download the CLI from npm. Review both reports before sharing them because they can include file paths, package metadata and documentation excerpts.</p>
+          </details>
+          <details>
+            <summary>Which languages does RepoLens support?</summary>
+            <p>RepoLens traces relative imports in JavaScript and TypeScript. Aliases and computed paths can leave gaps. For other languages, you can still browse the file tree and suggested starting points.</p>
+          </details>
+          <details>
+            <summary>Which files does it skip?</summary>
+            <p>RepoLens respects nested <code>.gitignore</code> files and skips hidden paths, symlinks, common build and dependency folders, lockfiles and the output directory. It lists source files over 1 MiB without parsing them.</p>
+          </details>
+          <details>
+            <summary>How do I refresh the map?</summary>
+            <p>Run <code>npx @arp08/repolens onboard . --force</code> to replace both reports. Use <code>--out ./another-guide</code> to save a separate copy.</p>
+          </details>
+        </section>
+        <footer>
+          <a class="brand" href="./"><img src="lens.svg" alt="" width="32" height="26">RepoLens</a>
+          <a href="https://www.npmjs.com/package/@arp08/repolens">npm</a>
+          <a href="https://github.com/0xprasanth/devkit-mcp/tree/main/packages/repolens#readme">Docs</a>
+          <a href="https://github.com/0xprasanth/devkit-mcp/blob/main/packages/repolens/LICENSE">ISC license</a>
+        </footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
