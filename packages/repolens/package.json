@@ -1,6 +1,6 @@
 {
   "name": "@arp08/repolens",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Generate a Markdown onboarding guide and an offline, interactive import map for a local codebase.",
   "license": "ISC",
   "keywords": ["cli", "codebase", "onboarding", "dependency-graph", "typescript"],
@@ -20,7 +20,7 @@
   "bin": {
     "repolens": "bin/repolens.js"
   },
-  "files": ["bin/repolens.js", "dist/*.js", "dist/view/index.html", "dist/view/map.css", "dist/view/map.js"],
+  "files": ["bin/repolens.js", "dist/*.js", "dist/view/index.html", "dist/view/map.css", "dist/view/map.js", "dist/view/explorer.js"],
   "type": "module",
   "engines": {
     "node": ">=22"

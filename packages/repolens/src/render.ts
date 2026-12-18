@@ -47,10 +47,10 @@ export function markdown(report: Report) {
   return lines.join("\n");
 }
 
-export function html(report: Report) {
+export function html(report: Report, guide = markdown(report)) {
   const asset = (name: string) => readFileSync(new URL("./view/" + name, import.meta.url), "utf8");
   return asset("index.html")
     .replace("/* styles */", () => asset("map.css"))
-    .replace("/* controls */", () => asset("map.js"))
-    .replace("/* report */", () => JSON.stringify(report).replaceAll("<", "\\u003c"));
+    .replace("/* controls */", () => asset("map.js").replace("/* explorer */", () => asset("explorer.js")))
+    .replace("/* report */", () => JSON.stringify({ ...report, guide }).replaceAll("<", "\\u003c"));
 }

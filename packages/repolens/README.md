@@ -63,13 +63,19 @@ repolens hotspots --since 90d
 
 `diff` compares tracked working changes with HEAD or a given revision. Use `--staged` to compare the index alone against HEAD. `compare` reads two commits directly. Deleted files contribute their previous dependents. The report shows changes to named exports, affected packages, related tests and new cycle groups. It cannot prove API compatibility. Git snapshots use tracked regular files with standard RepoLens exclusions. Working files also respect .gitignore. Hotspots rank current files by non-merge commits touching the path times one plus its direct importer count. Renames count as deletion and addition.
 
+## Live dashboard
+
+Run `repolens watch .` and open the printed loopback URL. Use `--port 8080` for a fixed port. The page checks for file additions, removals, sizes and modification times every two seconds while open. Stop with Ctrl+C. Only the map, guide and version fingerprint are served. Use `onboard` to save a standalone report.
+
+Switch to **Architecture** for links between project areas. Expand the boundary list to inspect individual imports. Select **Hide type-only links** to omit explicit type imports. Use **Trace imports to** for a shortest path from the selected file. Zoom and drag the map to inspect large neighborhoods.
+
 ## Read the map
 
 1. Follow **Reading path** for a suggested sequence of entry points, related modules and tests. Under **Where things live**, select a directory to jump to a file in that area.
 2. Search by path or named export. In the screenshot, `cli.ts` imports `analyze.ts`, which imports `scan.ts` and `imports.ts`. Click a neighboring file to follow the connection. Use browser Back to return.
 3. Check **Named exports** for source line numbers. Look up the file in `ONBOARDING.md` for direct test imports, unresolved paths and package details.
 
-On a headless machine, read the Markdown or copy both files to a desktop. Open `index.html` without a server. Keep the two files together for the **Download guide** link.
+On a headless machine, read the Markdown or copy both files to a desktop. Open `index.html` without a server. The HTML includes the Markdown for **Download guide**.
 
 ## Scope and privacy
 

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { changes, hotspots } from "../src/git.ts";
 import { execFileSync, spawnSync } from "node:child_process";
+import { liveReport } from "../src/watch.ts";
 import { doctor } from "../src/health.ts";
 import { graph } from "../src/graph.ts";
 import { analyze } from "../src/analyze.ts";
@@ -192,4 +193,18 @@ test("Git analysis isolates staged changes and traces removed dependencies acros
   assert.deepEqual(changes(cwd, "HEAD").tests, ["test/app.ts"]);
   assert.throws(() => changes(cwd, "--help"));
   assert.throws(() => hotspots(cwd, "all"), /30d/);
+});
+
+test("live reports refresh on file changes and never serve arbitrary files", t => {
+  const root = fixture(t, { "src/app.ts": 'import type {T} from "./types";', "src/types.ts": "export type T = number" });
+  const serve = liveReport(root);
+  const first = serve("/version")!.body;
+  assert.match(serve("/")!.body, /"typeOnly":true/);
+  assert.match(serve("/")!.body, /function drawMap/);
+  assert.equal(serve("/src/app.ts"), undefined);
+  assert.equal(serve("/../package.json"), undefined);
+  writeFileSync(join(root, "new.ts"), "export const changed = true;");
+  assert.notEqual(serve("/version")!.body, first);
+  assert.match(serve("/ONBOARDING.md")!.body, /changed/);
+  assert.match(serve("/")!.body, /new.ts/);
 });

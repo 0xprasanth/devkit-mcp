@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { analyze } from "./analyze.ts";
 import { doctor, healthText } from "./health.ts";
+import { watchProject } from "./watch.ts";
 import { gitQuery } from "./git.ts";
 import { graph } from "./graph.ts";
 
@@ -13,6 +14,7 @@ const usage = {
 
 export function query(command: string, args: string[]) {
   try {
+    if (command === "watch") return watchProject(args);
     if (["diff", "compare", "hotspots"].includes(command)) return gitQuery(command, args);
     const help = `Usage: repolens ${usage[command as keyof typeof usage]} [--json]\nPaths are relative to the current directory.`;
     const { positionals, values } = parseArgs({ args, allowPositionals: true, options: {

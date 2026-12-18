@@ -4,7 +4,7 @@ import { localModules } from "./resolve.ts";
 import { readSmallFile, scan, type Read } from "./scan.ts";
 
 export type FileInfo = ReturnType<typeof parseSource> & {
-  path: string; kind: string; purpose: string; usedBy: string[]; entry: string[];
+  path: string; area: string; kind: string; purpose: string; usedBy: string[]; entry: string[];
 };
 type Package = { path: string; name: string; description?: string; scripts: string[]; dependencies: string[] };
 const roles = new Map([
@@ -68,17 +68,19 @@ function manifest(text: string, path: string, paths: Set<string>, files: Map<str
   return { path, name, description, scripts: Object.keys(data.scripts ?? {}).sort(), dependencies: Object.keys(data.dependencies ?? {}).sort() };
 }
 
+export function areaOf(path: string) {
+  const parts = path.split("/");
+  if (parts.length === 1) return ".";
+  if (parts.length > 2 && ["packages", "apps", "services", "src"].includes(parts[0])) {
+    return parts.slice(0, 2).join("/");
+  }
+  return parts[0];
+}
+
 /** Group workspace projects separately and give readers a first file for each area. */
 function areas(read: Read, files: FileInfo[], packages: Package[]) {
   const manifests = new Map(packages.map(pkg => [posix.dirname(pkg.path), pkg]));
-  const groups = Map.groupBy(files, file => {
-    const parts = file.path.split("/");
-    if (parts.length === 1) return ".";
-    if (parts.length > 2 && ["packages", "apps", "services", "src"].includes(parts[0])) {
-      return parts.slice(0, 2).join("/");
-    }
-    return parts[0];
-  });
+  const groups = Map.groupBy(files, file => areaOf(file.path));
   return [...groups].map(([dir, members]) => {
     const overview = members.find(f => posix.dirname(f.path) === dir && /^README\.md$/i.test(posix.basename(f.path)))
       ?? members.find(f => f.path === posix.join(dir, "PROJECT.md"));
@@ -108,7 +110,7 @@ export function analyzeFiles(root: string, paths: Set<string>, read: Read, warni
   const files = new Map<string, FileInfo>();
   const packages: Package[] = [];
   for (const path of paths) {
-    const file: FileInfo = {path, kind: classify(path), entry: [], purpose: "", usedBy: [],
+    const file: FileInfo = {path, area: areaOf(path), kind: classify(path), entry: [], purpose: "", usedBy: [],
       imports: [], external: [], unresolved: [], symbols: [], references: []};
     files.set(path, file);
     if (!javascript.test(path)) continue;

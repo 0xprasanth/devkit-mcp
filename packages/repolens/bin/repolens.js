@@ -12,6 +12,7 @@ const help = `Usage: repolens <command> [options]
   diff [base]           Review the working tree or staged changes
   compare <base> <ref>  Compare two committed revisions
   hotspots              Rank files by churn and direct dependents
+  watch [directory]     Serve a live map on loopback
   dash [report-folder]  Open a saved report in your browser
 
 Run repolens <command> --help for options.`;
@@ -26,6 +27,7 @@ switch (command) {
   case "diff":
   case "compare":
   case "hotspots":
+  case "watch":
   case "impact":
   case "tests":
   case "why": {

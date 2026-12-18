@@ -11,7 +11,7 @@
 <header>
   <strong><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path fill="none" stroke="#64dfc4" stroke-width="2.6" d="M5 6h9v18h10M14 15h10"/><g fill="#f2fffd"><circle cx="5" cy="6" r="3"/><circle cx="24" cy="15" r="3"/><circle cx="24" cy="24" r="3"/></g></svg>RepoLens</strong>
   <span id="repo"></span>
-  <a href="ONBOARDING.md" download>Download guide ↓</a>
+  <a id="download" href="ONBOARDING.md" download="ONBOARDING.md">Download guide ↓</a>
 </header>
 <div class="workspace">
   <aside>
@@ -29,7 +29,29 @@
       <button id="next" aria-label="Next step">→</button>
     </div>
     <div id="summary"></div>
-    <section id="graph" aria-label="Local import map"></section>
+    <div id="tools">
+      <div role="group" aria-label="Map view">
+        <button id="files" aria-pressed="true">Files</button>
+        <button id="architecture" aria-pressed="false">Architecture</button>
+      </div>
+      <label><input type="checkbox" id="runtime"> Hide type-only links</label>
+      <div class="zoom">
+        <button id="smaller" aria-label="Zoom out">−</button>
+        <button id="scale" aria-label="Reset zoom">100%</button>
+        <button id="larger" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+    <div id="viewport" tabindex="0" aria-label="Scrollable import map">
+      <section id="graph" aria-label="Local import map"></section>
+    </div>
+    <div id="connections"></div>
+    <form id="trace">
+      <label for="target">Trace imports to</label>
+      <input id="target" list="choices" placeholder="Choose a target file" required>
+      <datalist id="choices"></datalist>
+      <button>Find path</button>
+    </form>
+    <div id="route" aria-live="polite"></div>
     <details id="impact"></details>
     <div id="details"></div>
     <section id="areas" aria-label="Project overview"></section>
