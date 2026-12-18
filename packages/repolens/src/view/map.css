@@ -91,3 +91,23 @@ footer { border-top:1px solid var(--edge); padding:16px 0 }
   #tour select { flex:1; max-width:none }
   #summary { padding:16px 0 }
 }
+#impact { margin-top:16px; background:#f5f8fa; border-radius:8px; padding:6px 10px }
+#impact summary { width:auto; white-space:normal; color:var(--teal) }
+#impact a { display:flex; gap:12px; padding:5px 8px; overflow-wrap:anywhere; font:13px/1.5 ui-monospace,monospace }
+#impact small { min-width:70px }
+#tools,#tools>div,#tools label,#trace { display:flex; align-items:center; gap:6px }
+#tools { gap:14px; flex-wrap:wrap; padding-bottom:12px; font-size:13px }
+#tools label { cursor:pointer; color:var(--muted) }
+#runtime { width:auto; accent-color:var(--teal) }
+#tools button[aria-pressed=true],#trace button { background:var(--ink); color:white; border-color:var(--ink) }
+.zoom { margin-left:auto }
+.zoom button { min-width:32px; padding:5px 8px }
+#viewport { overflow:auto; max-height:62vh; border:1px solid var(--edge); border-radius:14px; cursor:grab }
+#viewport:active { cursor:grabbing }
+#graph { border:0; border-radius:0 }
+#trace { margin-top:16px; font-size:14px; flex-wrap:wrap }
+#trace input { flex:1 1 160px; padding:6px 10px }
+#route,#connections { color:var(--teal); font:13px/1.8 ui-monospace,monospace; overflow-wrap:anywhere }
+#connections summary { white-space:normal; width:auto; padding:10px 0 }
+#connections details>div { padding:4px 8px }
+#route:not(:empty) { padding-top:10px }

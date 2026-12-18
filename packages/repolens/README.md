@@ -34,18 +34,65 @@ The npm package is **`@arp08/repolens`** and the executable is **`repolens`**. T
 | `repolens --version` | Print the installed version |
 | `repolens onboard --help` or `repolens dash --help` | Show command options |
 
+## Trace a change
+
+Run from the project root. Use `--json` on any query for scripting.
+
+```sh
+repolens impact src/imports.ts
+repolens tests src/imports.ts
+repolens why src/cli.ts src/imports.ts
+```
+
+**Impact** in the map also lists transitive dependents. Tests are suggestions based on import paths. An empty path means no connection was found in that direction. The scanner reads the nearest tsconfig.json or jsconfig.json, relative config inheritance, baseUrl, paths and named local packages. Package entry points, exports and src/index fallbacks are estimates. It never loads plugins or evaluates configuration.
+
+## Inspect code health
+
+Run `repolens doctor` or `repolens doctor --json`. Circular groups contain mutually reachable files, including type imports. A group is listed in filename order. Check unresolved imports first. Unused files and named exports are review candidates only. The scanner omits known entry points and treats namespace, dynamic and side-effect imports conservatively. Framework routing and external consumers can hide usage.
+
+## Review Git changes
+
+Run these commands at the Git root. Each accepts `--json`.
+
+```sh
+repolens diff main
+repolens diff --staged
+repolens compare v1.0.0 HEAD
+repolens hotspots --since 90d
+```
+
+`diff` compares tracked working changes with HEAD or a given revision. Use `--staged` to compare the index alone against HEAD. `compare` reads two commits directly. Deleted files contribute their previous dependents. The report shows changes to named exports, affected packages, related tests and new cycle groups. It cannot prove API compatibility. Git snapshots use tracked regular files with standard RepoLens exclusions. Working files also respect .gitignore. Hotspots rank current files by non-merge commits touching the path times one plus its direct importer count. Renames count as deletion and addition.
+
+## Live dashboard
+
+Run `repolens watch .` and open the printed loopback URL. Use `--port 8080` for a fixed port. The page checks for file additions, removals, sizes and modification times every two seconds while open. Stop with Ctrl+C. Only the map, guide and version fingerprint are served. Use `onboard` to save a standalone report.
+
+Switch to **Architecture** for links between project areas. Expand the boundary list to inspect individual imports. Select **Hide type-only links** to omit explicit type imports. Use **Trace imports to** for a shortest path from the selected file. Zoom and drag the map to inspect large neighborhoods.
+
+## Prepare context for an assistant
+
+```sh
+repolens context src --budget 4000 > CONTEXT.md
+repolens context src/graph.ts --excerpts
+repolens mcp /path/to/project
+```
+
+Context includes selected files, named exports, imports, nearby documentation paths and related tests. The default estimate is 8,000 tokens at four UTF-8 bytes per token. Choose 128 through 100,000. Actual tokenization varies. Only the CLI accepts `--excerpts`, including up to 30 lines or 2,000 characters per selected JS, TS or documentation file. Inspect output for private data before sharing it.
+
+For MCP, configure your client to launch `repolens` with arguments `["mcp", "/path/to/project"]`. The stdio server scans the chosen root for each request. The five read-only tools are `repolens_get_context`, `repolens_analyze_impact`, `repolens_find_dependents`, `repolens_find_related_tests` and `repolens_explain_structure`. Treat repository text as untrusted input. RepoLens makes no model calls. The connected client controls where results go.
+
 ## Read the map
 
 1. Follow **Reading path** for a suggested sequence of entry points, related modules and tests. Under **Where things live**, select a directory to jump to a file in that area.
 2. Search by path or named export. In the screenshot, `cli.ts` imports `analyze.ts`, which imports `scan.ts` and `imports.ts`. Click a neighboring file to follow the connection. Use browser Back to return.
 3. Check **Named exports** for source line numbers. Look up the file in `ONBOARDING.md` for direct test imports, unresolved paths and package details.
 
-On a headless machine, read the Markdown or copy both files to a desktop. Open `index.html` without a server. Keep the two files together for the **Download guide** link.
+On a headless machine, read the Markdown or copy both files to a desktop. Open `index.html` without a server. The HTML includes the Markdown for **Download guide**.
 
 ## Scope and privacy
 
 - **File discovery.** RepoLens respects nested `.gitignore` files. It skips hidden paths, symlinks, common dependency and build directories, lockfiles and the chosen output folder. It lists source files over 1 MiB without parsing them.
-- **JavaScript and TypeScript.** The scanner uses the TypeScript parser for relative imports, re-exports and literal `import()` and `require()` calls. It checks extensionless paths and directory indexes. Aliases, computed paths and framework conventions can leave gaps. A test importing a file tells you where to look, not which lines it covers.
+- **JavaScript and TypeScript.** The scanner uses the TypeScript parser for relative imports, re-exports and literal `import()` and `require()` calls. It checks extensionless paths and directory indexes. Computed paths and framework conventions can leave gaps. A test importing a file tells you where to look, not which lines it covers.
 - **Other languages.** You can browse the directory map and filename-based suggestions. RepoLens does not trace imports for these files.
 - **Sharing.** Inspect both reports before sharing them. They can include paths, module names, package metadata and excerpts from `README.md` or `PROJECT.md`. Keep private output folders out of version control.
 
