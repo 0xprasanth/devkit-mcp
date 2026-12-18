@@ -1,6 +1,7 @@
 const get = id => document.getElementById(id);
 const report = JSON.parse(get("report").textContent);
 const { files, tour } = report;
+get("download").href = URL.createObjectURL(new Blob([report.guide], { type: "text/markdown;charset=utf-8" }));
 const byPath = new Map(files.map(file => [file.path, file]));
 const tree = get("tree");
 const graph = get("graph");
@@ -70,6 +71,7 @@ function drawConnections() {
   const svg = graph.querySelector("svg");
   if (!svg || !svg.clientWidth) return;
   const box = svg.getBoundingClientRect();
+  svg.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
   const center = graph.querySelector(".focus").getBoundingClientRect();
   svg.replaceChildren();
   for (const node of graph.querySelectorAll("a.node")) {
@@ -88,7 +90,7 @@ function drawConnections() {
   }
 }
 
-function lane(title, paths, focus = false) {
+function lane(title, paths, focus = false, areas = false) {
   const column = element("div", undefined, "lane");
   const nodes = element("div", undefined, "nodes");
   column.append(element("h2", focus ? title : title + " · " + paths.length), nodes);
@@ -96,9 +98,11 @@ function lane(title, paths, focus = false) {
   let shown = 0;
   function more() {
     for (const path of paths.slice(shown, shown + 6)) {
-      const card = focus ? element("div") : link(path);
+      const area = areas && areaByName.get(path);
+      const card = focus ? element("div") : link(area ? area.start : path);
       card.className = focus ? "node focus" : "node";
-      card.append(element("strong", base(path)), element("small", dir(path)));
+      if (area) card.append(element("strong", path + "/"), element("small", area.count === 1 ? "1 file" : area.count + " files"));
+      else card.append(element("strong", base(path)), element("small", dir(path)));
       nodes.append(card);
       shown++;
     }
@@ -137,13 +141,28 @@ function overview() {
   }
 }
 
+function showImpact(file) {
+  const panel = get("impact");
+  const seen = new Set([file.path]);
+  for (const path of seen) for (const next of incoming.get(path)) seen.add(next);
+  seen.delete(file.path);
+  const tests = [...seen].filter(path => byPath.get(path).kind === "Test");
+  panel.replaceChildren(element("summary", `Impact · ${seen.size} dependents · ${tests.length} related tests`));
+  const direct = new Set(incoming.get(file.path));
+  for (const path of seen) {
+    const row = link(path, path);
+    row.prepend(element("small", byPath.get(path).kind === "Test" ? "Test" : direct.has(path) ? "Direct" : "Indirect"));
+    panel.append(row);
+  }
+}
+
 function show() {
   let path;
   try { path = decodeURIComponent(location.hash.slice(1)); } catch { path = ""; }
   const file = byPath.get(path) ?? byPath.get(tour[0]);
   if (!file) {
     get("summary").textContent = "No visible files found. Check the directory and its ignore rules.";
-    get("tour").hidden = graph.hidden = true;
+    for (const id of ["tour", "viewport", "tools", "trace", "impact"]) get(id).hidden = true;
     return;
   }
   links.get(current)?.removeAttribute("aria-current");
@@ -163,9 +182,9 @@ function show() {
   title.append(element("h1", base(current)), element("span", file.entry.length ? "Entry point" : file.kind, "badge"));
   get("summary").replaceChildren(element("div", dir(current), "path"), title, element("p", file.purpose));
   graph.replaceChildren(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
-  lane("Imported by", file.usedBy);
-  lane("Selected file", [current], true);
-  lane("Imports", file.imports);
+  drawMap(file);
+  get("route").replaceChildren();
+  showImpact(file);
   get("details").replaceChildren();
   group("Named exports", file.symbols);
   group("Other modules", file.external);
@@ -178,6 +197,8 @@ function show() {
   document.querySelector("main").scrollTop = 0;
   requestAnimationFrame(drawConnections);
 }
+
+/* explorer */
 
 document.title = report.name + " · RepoLens";
 get("repo").textContent = report.name;
