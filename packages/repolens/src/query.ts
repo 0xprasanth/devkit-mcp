@@ -1,8 +1,10 @@
 import { parseArgs } from "node:util";
 import { analyze } from "./analyze.ts";
+import { doctor, healthText } from "./health.ts";
 import { graph } from "./graph.ts";
 
 const usage = {
+  doctor: "doctor",
   impact: "impact <file>",
   tests: "tests <file>",
   why: "why <from> <to>"
@@ -15,8 +17,12 @@ export function query(command: string, args: string[]) {
       json: { type: "boolean" }, help: { type: "boolean", short: "h" }
     }});
     if (values.help) return console.log(help);
-    if (positionals.length !== (command === "why" ? 2 : 1)) throw new Error(help);
+    if (positionals.length !== (command === "doctor" ? 0 : command === "why" ? 2 : 1)) throw new Error(help);
     const report = analyze(".");
+    if (command === "doctor") {
+      const health = doctor(report);
+      return console.log(values.json ? JSON.stringify(health, null, 2) : healthText(health));
+    }
     const index = graph(report);
     const [from, to] = positionals;
     const result = command === "why" ? { path: index.why(from, to) }

@@ -105,7 +105,7 @@ export function analyze(directory: string, output?: string) {
   const packages: Package[] = [];
   for (const path of paths) {
     const file: FileInfo = {path, kind: classify(path), entry: [], purpose: "", usedBy: [],
-      imports: [], external: [], unresolved: [], symbols: []};
+      imports: [], external: [], unresolved: [], symbols: [], references: []};
     files.set(path, file);
     if (!javascript.test(path)) continue;
     const text = readSmallFile(join(root, path), path, warnings);

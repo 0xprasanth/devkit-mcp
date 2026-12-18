@@ -46,6 +46,10 @@ repolens why src/cli.ts src/imports.ts
 
 **Impact** in the map also lists transitive dependents. Tests are suggestions based on import paths. An empty path means no connection was found in that direction. The scanner reads the nearest tsconfig.json or jsconfig.json, relative config inheritance, baseUrl, paths and named local packages. Package entry points, exports and src/index fallbacks are estimates. It never loads plugins or evaluates configuration.
 
+## Inspect code health
+
+Run `repolens doctor` or `repolens doctor --json`. Circular groups contain mutually reachable files, including type imports. A group is listed in filename order. Check unresolved imports first. Unused files and named exports are review candidates only. The scanner omits known entry points and treats namespace, dynamic and side-effect imports conservatively. Framework routing and external consumers can hide usage.
+
 ## Read the map
 
 1. Follow **Reading path** for a suggested sequence of entry points, related modules and tests. Under **Where things live**, select a directory to jump to a file in that area.

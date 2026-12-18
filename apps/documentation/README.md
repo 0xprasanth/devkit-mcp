@@ -18,6 +18,8 @@ Search for `registerWorkflowTools` and select `src/tools/workflow.ts`. Read **Im
 
 Run `pnpm repolens impact packages/repolens/src/imports.ts` from the root. Try `tests` for related tests or `why apps/cli/index.ts packages/repolens/src/imports.ts` for a shortest path.
 
+Use `pnpm repolens doctor` to check import cycles, unresolved paths and unused code candidates.
+
 For another output folder, use `pnpm onboard ./packages/projectmind --out ./projectmind-guide` followed by `pnpm dash ./projectmind-guide`. Pass `--force` to `onboard` when you want to replace both reports. See [RepoLens](../../packages/repolens/README.md) for scan limits and privacy.
 
 ## Set up and run ProjectMind

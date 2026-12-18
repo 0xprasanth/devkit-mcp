@@ -8,6 +8,7 @@ const help = `Usage: repolens <command> [options]
   impact <file>         List direct and indirect dependents
   tests <file>          Find tests through import paths
   why <from> <to>       Trace the shortest import path
+  doctor                Inspect cycles, unresolved paths and unused code
   dash [report-folder]  Open a saved report in your browser
 
 Run repolens <command> --help for options.`;
@@ -18,6 +19,7 @@ switch (command) {
     run(args, "repolens");
     break;
   }
+  case "doctor":
   case "impact":
   case "tests":
   case "why": {
