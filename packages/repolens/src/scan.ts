@@ -5,7 +5,15 @@ import ignore from "ignore";
 const excluded = new Set(["node_modules", "bower_components", "vendor", "dist", "build", "target",
   "coverage", "out", "__pycache__", "venv", "repolens-report"]);
 const generated = /(?:\.min\.[cm]?js|\.map|\.lock|\.pem|\.key|\.pfx|\.p12|\.sqlite(?:-.*)?|\.db|\.tgz|\.zip|\.wasm|\.class|\.pyc|\.o|\.exe|\.dll|\.so|\.dylib)$|^(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock|id_rsa|id_ed25519)$/i;
-const limit = 1024 * 1024;
+export const limit = 1024 * 1024;
+
+export function visible(path: string) {
+  const parts = path.split("/");
+  const name = parts.pop()!;
+  return !name.startsWith(".") && !generated.test(name) && parts.every(p => !p.startsWith(".") && !excluded.has(p));
+}
+
+export type Read = (path: string) => string | undefined;
 
 export function readSmallFile(path: string, name: string, warnings: string[]) {
   try {

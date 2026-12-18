@@ -9,6 +9,9 @@ const help = `Usage: repolens <command> [options]
   tests <file>          Find tests through import paths
   why <from> <to>       Trace the shortest import path
   doctor                Inspect cycles, unresolved paths and unused code
+  diff [base]           Review the working tree or staged changes
+  compare <base> <ref>  Compare two committed revisions
+  hotspots              Rank files by churn and direct dependents
   dash [report-folder]  Open a saved report in your browser
 
 Run repolens <command> --help for options.`;
@@ -20,6 +23,9 @@ switch (command) {
     break;
   }
   case "doctor":
+  case "diff":
+  case "compare":
+  case "hotspots":
   case "impact":
   case "tests":
   case "why": {

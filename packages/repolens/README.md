@@ -50,6 +50,19 @@ repolens why src/cli.ts src/imports.ts
 
 Run `repolens doctor` or `repolens doctor --json`. Circular groups contain mutually reachable files, including type imports. A group is listed in filename order. Check unresolved imports first. Unused files and named exports are review candidates only. The scanner omits known entry points and treats namespace, dynamic and side-effect imports conservatively. Framework routing and external consumers can hide usage.
 
+## Review Git changes
+
+Run these commands at the Git root. Each accepts `--json`.
+
+```sh
+repolens diff main
+repolens diff --staged
+repolens compare v1.0.0 HEAD
+repolens hotspots --since 90d
+```
+
+`diff` compares tracked working changes with HEAD or a given revision. Use `--staged` to compare the index alone against HEAD. `compare` reads two commits directly. Deleted files contribute their previous dependents. The report shows changes to named exports, affected packages, related tests and new cycle groups. It cannot prove API compatibility. Git snapshots use tracked regular files with standard RepoLens exclusions. Working files also respect .gitignore. Hotspots rank current files by non-merge commits touching the path times one plus its direct importer count. Renames count as deletion and addition.
+
 ## Read the map
 
 1. Follow **Reading path** for a suggested sequence of entry points, related modules and tests. Under **Where things live**, select a directory to jump to a file in that area.

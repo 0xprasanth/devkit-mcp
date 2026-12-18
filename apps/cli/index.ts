@@ -4,7 +4,7 @@ if (process.argv[2] === "onboard") {
 } else if (process.argv[2] === "dash") {
   const { dash } = await import("../../packages/repolens/src/dash.ts");
   dash(process.argv.slice(3));
-} else if (["doctor", "impact", "tests", "why"].includes(process.argv[2])) {
+} else if (["doctor", "diff", "compare", "hotspots", "impact", "tests", "why"].includes(process.argv[2])) {
   const { query } = await import("../../packages/repolens/src/query.ts");
   query(process.argv[2], process.argv.slice(3));
 } else {

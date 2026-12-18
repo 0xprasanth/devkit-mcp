@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { changes, hotspots } from "../src/git.ts";
+import { execFileSync, spawnSync } from "node:child_process";
 import { doctor } from "../src/health.ts";
 import { graph } from "../src/graph.ts";
 import { analyze } from "../src/analyze.ts";
@@ -163,4 +164,32 @@ test("doctor separates cycles and conservative unused code candidates", t => {
   assert.deepEqual(health.unresolved, ["index.ts → ./missing"]);
   assert.deepEqual(health.unusedFiles, ["alone.js"]);
   assert.deepEqual(health.unusedExports, ["a.ts:1 · dead"]);
+});
+
+test("Git analysis isolates staged changes and traces removed dependencies across commits", t => {
+  const cwd = fixture(t, {
+    "package.json": '{"name":"sample"}',
+    "a.ts": 'export const first = "☀";',
+    "b example.ts": 'import "./a";',
+    "test/app.ts": 'import "../b example";'
+  });
+  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=test@example.org",
+    "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], { cwd });
+  git("init", "-q");
+  git("add", ".");
+  git("commit", "-qm", "base");
+  writeFileSync(join(cwd, "a.ts"), 'import "./b example"; export const second = 1;');
+  git("add", "a.ts");
+  writeFileSync(join(cwd, "a.ts"), "export const third = 1;");
+  const staged = changes(cwd, "HEAD", undefined, true);
+  assert.deepEqual(staged.newCycles, [["a.ts", "b example.ts"]]);
+  assert.deepEqual(staged.exports, ["- a.ts · first", "+ a.ts · second"]);
+  assert.deepEqual(changes(cwd, "HEAD").exports, ["- a.ts · first", "+ a.ts · third"]);
+  git("commit", "-qm", "cycle");
+  assert.deepEqual(changes(cwd, "HEAD^", "HEAD"), staged);
+  assert.equal(hotspots(cwd, "90d").find(row => row.path === "a.ts")?.commits, 2);
+  rmSync(join(cwd, "a.ts"));
+  assert.deepEqual(changes(cwd, "HEAD").tests, ["test/app.ts"]);
+  assert.throws(() => changes(cwd, "--help"));
+  assert.throws(() => hotspots(cwd, "all"), /30d/);
 });

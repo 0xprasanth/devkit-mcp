@@ -1,7 +1,7 @@
-import { join, posix } from "node:path";
+import { posix } from "node:path";
 import ts from "typescript";
 import { resolveFile } from "./imports.ts";
-import { readSmallFile } from "./scan.ts";
+import type { Read } from "./scan.ts";
 
 type Alias = { pattern: string; targets: string[]; from: string };
 type Config = { base?: string; aliases: Alias[] };
@@ -20,14 +20,14 @@ function targets(value: unknown): string[] {
 }
 
 /** Resolve only files already admitted by the scanner, including config inheritance. */
-export function localModules(root: string, paths: Set<string>, warnings: string[]) {
+export function localModules(read: Read, paths: Set<string>, warnings: string[]) {
   const configs = new Map<string, Config>();
   const packages = new Map<string, { path: string; data: Record<string, unknown> }>();
   function config(path: string): Config {
     if (configs.has(path)) return configs.get(path)!;
     const result: Config = { aliases: [] };
     configs.set(path, result);
-    const text = readSmallFile(join(root, path), path, warnings);
+    const text = read(path);
     if (!text) return result;
     const parsed = ts.parseConfigFileTextToJson(path, text);
     if (parsed.error) {
@@ -54,7 +54,7 @@ export function localModules(root: string, paths: Set<string>, warnings: string[
 
   for (const path of paths) {
     if (posix.basename(path) !== "package.json") continue;
-    const text = readSmallFile(join(root, path), path, warnings);
+    const text = read(path);
     if (!text) continue;
     try {
       const data = JSON.parse(text);
