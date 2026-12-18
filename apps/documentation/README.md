@@ -16,6 +16,12 @@ pnpm dash
 
 Search for `registerWorkflowTools` and select `src/tools/workflow.ts`. Read **Imported by** to find the server registration and **Imports** to follow the code into storage. In `repolens-report/ONBOARDING.md`, look up the same file to find its named exports and line numbers.
 
+Run `pnpm repolens impact packages/repolens/src/imports.ts` from the root. Try `tests` for related tests or `why apps/cli/index.ts packages/repolens/src/imports.ts` for a shortest path.
+
+Use `pnpm repolens doctor` to check import cycles, unresolved paths and unused code candidates.
+
+At the Git root use `pnpm repolens diff --staged`, `pnpm repolens compare main HEAD` or `pnpm repolens hotspots --since 30d`.
+
 For another output folder, use `pnpm onboard ./packages/projectmind --out ./projectmind-guide` followed by `pnpm dash ./projectmind-guide`. Pass `--force` to `onboard` when you want to replace both reports. See [RepoLens](../../packages/repolens/README.md) for scan limits and privacy.
 
 ## Set up and run ProjectMind

@@ -1,6 +1,7 @@
 import { basename, join, posix, resolve } from "node:path";
 import { javascript, parseSource, resolveFile } from "./imports.ts";
-import { readSmallFile, scan } from "./scan.ts";
+import { localModules } from "./resolve.ts";
+import { readSmallFile, scan, type Read } from "./scan.ts";
 
 export type FileInfo = ReturnType<typeof parseSource> & {
   path: string; kind: string; purpose: string; usedBy: string[]; entry: string[];
@@ -68,7 +69,7 @@ function manifest(text: string, path: string, paths: Set<string>, files: Map<str
 }
 
 /** Group workspace projects separately and give readers a first file for each area. */
-function areas(root: string, files: FileInfo[], packages: Package[], warnings: string[]) {
+function areas(read: Read, files: FileInfo[], packages: Package[]) {
   const manifests = new Map(packages.map(pkg => [posix.dirname(pkg.path), pkg]));
   const groups = Map.groupBy(files, file => {
     const parts = file.path.split("/");
@@ -85,7 +86,7 @@ function areas(root: string, files: FileInfo[], packages: Package[], warnings: s
     const first = entry ?? overview ?? members.find(f => f.kind === "Source") ?? members[0];
     let description = manifests.get(dir)?.description;
     if (!description && overview) {
-      const text = readSmallFile(join(root, overview.path), overview.path, warnings);
+      const text = read(overview.path);
       const lead = text?.trim().split(/\r?\n\s*\r?\n/, 2).find(block => /^\p{L}/u.test(block));
       description = lead?.slice(0, 1024).replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\s+/g, " ");
       if (description && description.length > 240) description = description.slice(0, 237).replace(/\s+\S*$/, "") + "…";
@@ -99,17 +100,22 @@ export function analyze(directory: string, output?: string) {
   const root = resolve(directory);
   const warnings: string[] = [];
   const paths = new Set(scan(root, output, warnings));
+  return analyzeFiles(root, paths, path => readSmallFile(join(root, path), path, warnings), warnings);
+}
+
+export function analyzeFiles(root: string, paths: Set<string>, read: Read, warnings: string[]) {
+  const local = localModules(read, paths, warnings);
   const files = new Map<string, FileInfo>();
   const packages: Package[] = [];
   for (const path of paths) {
     const file: FileInfo = {path, kind: classify(path), entry: [], purpose: "", usedBy: [],
-      imports: [], external: [], unresolved: [], symbols: []};
+      imports: [], external: [], unresolved: [], symbols: [], references: []};
     files.set(path, file);
     if (!javascript.test(path)) continue;
-    const text = readSmallFile(join(root, path), path, warnings);
+    const text = read(path);
     if (text === undefined) continue;
     try {
-      Object.assign(file, parseSource(path, text, paths));
+      Object.assign(file, parseSource(path, text, paths, local));
     } catch {
       warnings.push(`Could not parse ${path}.`);
     }
@@ -117,7 +123,7 @@ export function analyze(directory: string, output?: string) {
   for (const file of files.values()) {
     for (const target of file.imports) files.get(target)!.usedBy.push(file.path);
     if (posix.basename(file.path) !== "package.json") continue;
-    const text = readSmallFile(join(root, file.path), file.path, warnings);
+    const text = read(file.path);
     if (text === undefined) continue;
     try {
       packages.push(manifest(text, file.path, paths, files));
@@ -149,7 +155,7 @@ export function analyze(directory: string, output?: string) {
   }
   const name = packages.find(pkg => pkg.path === "package.json")?.name ?? basename(root);
   return { name: name === "." ? basename(root) : name, files: list, packages, tour: [...tour],
-    areas: areas(root, list, packages, warnings), warnings };
+    areas: areas(read, list, packages), warnings };
 }
 
 export type Report = ReturnType<typeof analyze>;

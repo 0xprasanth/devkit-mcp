@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { changes, hotspots } from "../src/git.ts";
+import { execFileSync, spawnSync } from "node:child_process";
+import { doctor } from "../src/health.ts";
+import { graph } from "../src/graph.ts";
 import { analyze } from "../src/analyze.ts";
 
 function fixture(t: TestContext, files: Record<string, string>) {
@@ -124,4 +127,69 @@ test("empty directories produce a helpful report and force does not follow outpu
   symlinkSync(guide, join(root, "elsewhere/index.html"));
   assert.notEqual(run(root, ".", "-o", "elsewhere", "--force").status, 0);
   assert.match(readFileSync(guide, "utf8"), /No visible files/);
+});
+
+test("traces workspace and inherited path aliases through cycles, including indirect tests", t => {
+  const root = fixture(t, {
+    "tsconfig.json": '{"extends":"./base"}',
+    "base.json": '{"compilerOptions":{"paths":{"@/*":["src/*"]}}}',
+    "src/a.ts": 'import "@lib/tools"; import "@/missing";',
+    "lib/package.json": '{"name":"@lib/tools","exports":{".":{"import":"./src/index.js"}}}',
+    "lib/src/index.ts": 'import "@/a";',
+    "test/app.test.ts": 'import "@/a";',
+    "unrelated.ts": 'import "lodash"'
+  });
+  const index = graph(analyze(root));
+  assert.deepEqual(index.file("src/a.ts").unresolved, ["@/missing"]);
+  assert.deepEqual(index.impact(["lib/src/index.ts"]), {
+    direct: ["src/a.ts"], indirect: ["test/app.test.ts"], tests: ["test/app.test.ts"]
+  });
+  assert.deepEqual(index.why("test/app.test.ts", "lib/src/index.ts"), ["test/app.test.ts", "src/a.ts", "lib/src/index.ts"]);
+  assert.deepEqual(index.why("src/a.ts", "unrelated.ts"), []);
+  assert.throws(() => index.impact(["../missing"]), /missing/);
+});
+
+test("doctor separates cycles and conservative unused code candidates", t => {
+  const root = fixture(t, {
+    "index.ts": 'import {live as ok} from "./a"; import * as all from "./utils"; import "./missing";',
+    "a.ts": 'import {b} from "./b"; export const live = 1, dead = 0;',
+    "b.ts": 'export {live as b} from "./a";',
+    "utils.ts": 'export const x = 1;',
+    "alone.js": 'export const y = 2;',
+    "self.ts": 'import "./self";',
+    "test/test.ts": ''
+  });
+  const health = doctor(analyze(root));
+  assert.deepEqual(health.cycles.sort(), [["a.ts", "b.ts"], ["self.ts"]]);
+  assert.deepEqual(health.unresolved, ["index.ts → ./missing"]);
+  assert.deepEqual(health.unusedFiles, ["alone.js"]);
+  assert.deepEqual(health.unusedExports, ["a.ts:1 · dead"]);
+});
+
+test("Git analysis isolates staged changes and traces removed dependencies across commits", t => {
+  const cwd = fixture(t, {
+    "package.json": '{"name":"sample"}',
+    "a.ts": 'export const first = "☀";',
+    "b example.ts": 'import "./a";',
+    "test/app.ts": 'import "../b example";'
+  });
+  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=test@example.org",
+    "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...args], { cwd });
+  git("init", "-q");
+  git("add", ".");
+  git("commit", "-qm", "base");
+  writeFileSync(join(cwd, "a.ts"), 'import "./b example"; export const second = 1;');
+  git("add", "a.ts");
+  writeFileSync(join(cwd, "a.ts"), "export const third = 1;");
+  const staged = changes(cwd, "HEAD", undefined, true);
+  assert.deepEqual(staged.newCycles, [["a.ts", "b example.ts"]]);
+  assert.deepEqual(staged.exports, ["- a.ts · first", "+ a.ts · second"]);
+  assert.deepEqual(changes(cwd, "HEAD").exports, ["- a.ts · first", "+ a.ts · third"]);
+  git("commit", "-qm", "cycle");
+  assert.deepEqual(changes(cwd, "HEAD^", "HEAD"), staged);
+  assert.equal(hotspots(cwd, "90d").find(row => row.path === "a.ts")?.commits, 2);
+  rmSync(join(cwd, "a.ts"));
+  assert.deepEqual(changes(cwd, "HEAD").tests, ["test/app.ts"]);
+  assert.throws(() => changes(cwd, "--help"));
+  assert.throws(() => hotspots(cwd, "all"), /30d/);
 });
