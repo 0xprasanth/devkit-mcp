@@ -3,13 +3,16 @@ import { realpathSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { analyze } from "./analyze.ts";
+import { settings } from "./config.ts";
+import { analyze, type ScanCache } from "./analyze.ts";
 import { html, markdown } from "./render.ts";
 import { scan } from "./scan.ts";
 
 function fingerprint(root: string) {
   const hash = createHash("sha256");
-  for (const path of scan(root, undefined, [])) {
+  const config = settings(root);
+  hash.update(JSON.stringify(config));
+  for (const path of scan(root, undefined, [], config.exclude)) {
     const stats = statSync(join(root, path), { throwIfNoEntry: false });
     hash.update(JSON.stringify([path, stats?.size, stats?.mtimeMs]));
   }
@@ -17,13 +20,14 @@ function fingerprint(root: string) {
 }
 
 export function liveReport(root: string) {
+  const cache: ScanCache = { sources: new Map() };
   let version = fingerprint(root);
-  let report = analyze(root);
+  let report = analyze(root, undefined, cache);
   return (path: string) => {
     if (!["/", "/version", "/ONBOARDING.md"].includes(path)) return;
     const next = fingerprint(root);
     if (next !== version) {
-      report = analyze(root);
+      report = analyze(root, undefined, cache);
       version = next;
     }
     if (path === "/version") return { type: "text/plain", body: version };
@@ -32,7 +36,8 @@ export function liveReport(root: string) {
       setInterval(async () => {
         try {
           const response = await fetch("/version");
-          if (response.ok && await response.text() !== "${version}") location.reload();
+          if (!response.ok) throw new Error();
+          if (await response.text() !== "${version}") location.reload();
         } catch { document.getElementById("warnings").textContent = "Live refresh disconnected."; }
       }, 2000);
     </script>`;

@@ -1,0 +1,42 @@
+name: Check RepoLens
+
+on:
+  pull_request:
+    paths:
+      - packages/repolens/**
+      - apps/cli/**
+      - .github/workflows/check-repolens.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: packages/repolens
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - run: |
+          npm install --global pnpm@12.26.0 --ignore-scripts --no-audit --no-fund
+          pnpm install --frozen-lockfile
+          pnpm typecheck
+          pnpm test
+          mkdir -p release
+          npm pack --pack-destination release
+          (cd src && node ../bin/repolens.js doctor --ci)
+          node scripts/check-package.mjs release/*.tgz
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: node scripts/check-package.mjs release/*.tgz

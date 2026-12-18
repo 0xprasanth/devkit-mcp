@@ -20,7 +20,11 @@ function targets(value: unknown): string[] {
 }
 
 /** Resolve only files already admitted by the scanner, including config inheritance. */
-export function localModules(read: Read, paths: Set<string>, warnings: string[]) {
+export function localModules(read: Read, paths: Set<string>, warnings: string[], overrides: Record<string, string>) {
+  const aliases = Object.entries(overrides).map(([pattern, target]) => ({
+    pattern, targets: [target], from: ".repolensrc.json"
+  })).sort((a,b) => Number(a.pattern.includes("*")) - Number(b.pattern.includes("*")) ||
+    b.pattern.split("*")[0].length - a.pattern.split("*")[0].length);
   const configs = new Map<string, Config>();
   const packages = new Map<string, { path: string; data: Record<string, unknown> }>();
   function config(path: string): Config {
@@ -72,9 +76,9 @@ export function localModules(read: Read, paths: Set<string>, warnings: string[])
   }
 
   return (from: string, name: string): string | null | undefined => {
-    const { aliases, base } = settings(posix.dirname(from));
+    const { aliases: inherited, base } = settings(posix.dirname(from));
     let mapped = false;
-    for (const alias of aliases) {
+    for (const alias of [...aliases, ...inherited]) {
       const capture = match(alias.pattern, name);
       if (capture === undefined) continue;
       mapped = alias.pattern !== "*";

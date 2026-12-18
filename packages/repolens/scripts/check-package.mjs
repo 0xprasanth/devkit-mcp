@@ -25,6 +25,14 @@ try {
 
   writeFileSync(join(cwd, "index.ts"), 'import { total } from "./invoice.ts";\n');
   writeFileSync(join(cwd, "invoice.ts"), "export const total = 42;\n");
+  assert.deepEqual(JSON.parse(run("impact", "invoice.ts", "--json")).direct, ["index.ts"]);
+  assert.deepEqual(JSON.parse(run("why", "index.ts", "invoice.ts", "--json")).path, ["index.ts", "invoice.ts"]);
+  assert.deepEqual(JSON.parse(run("tests", "invoice.ts", "--json")).tests, []);
+  assert.equal(JSON.parse(run("export")).schemaVersion, 1);
+  assert.match(run("context", "invoice.ts"), /total/);
+  assert.match(run("mcp", "--help"), /repolens mcp/);
+  assert.match(run("watch", "--help"), /repolens watch/);
+  assert.deepEqual(JSON.parse(run("doctor", "--ci", "--json")).unresolved, []);
   run("onboard", ".", "--out", "my guide");
   const read = file => readFileSync(join(cwd, "my guide", file), "utf8");
   assert.match(read("ONBOARDING.md"), /total \(line 1\)/);
@@ -32,6 +40,8 @@ try {
   assert.match(html, /"imports":\["invoice.ts"\]/);
   assert.match(html, /<style>[^<]+<\/style>/);
   assert.match(html, /function drawConnections/);
+  assert.match(html, /function drawMap/);
+  assert.doesNotMatch(html, /\/\* explorer \*\//);
   assert.doesNotMatch(html, /\/\* (styles|controls|report) \*\//);
   console.log(`Verified installed ${manifest.name}@${manifest.version} on Node ${process.version}`);
 } finally {

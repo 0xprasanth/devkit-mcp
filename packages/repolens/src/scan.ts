@@ -27,7 +27,8 @@ export function readSmallFile(path: string, name: string, warnings: string[]) {
 type Rule = { prefix: string; matcher: ReturnType<typeof ignore> };
 
 /** Only follow regular directory entries. A nested .gitignore uses paths relative to its directory. */
-export function scan(root: string, output: string | undefined, warnings: string[]) {
+export function scan(root: string, output: string | undefined, warnings: string[], exclude: string[] = []) {
+  const custom = ignore({ ignorecase: false }).add(exclude);
   const paths: string[] = [];
   function visit(prefix: string, rules: Rule[]) {
     const directory = join(root, prefix);
@@ -50,6 +51,7 @@ export function scan(root: string, output: string | undefined, warnings: string[
       if (name.startsWith(".") || (!folder && !entry.isFile())) continue;
       if (folder ? excluded.has(name) : generated.test(name)) continue;
       const path = prefix + name + (folder ? "/" : "");
+      if (custom.ignores(path)) continue;
       if (output && resolve(root, path) === output) continue;
       let ignored = false;
       for (const rule of rules) {

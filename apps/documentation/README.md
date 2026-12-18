@@ -26,6 +26,8 @@ For a live architecture map, run `pnpm repolens watch .` and open the printed UR
 
 Generate assistant context with `pnpm repolens context packages/repolens/src --budget 4000`. To connect an MCP client from source, use `node` with absolute paths in `["/path/to/devkit-mcp/apps/cli/index.ts", "mcp", "/path/to/project"]`.
 
+Try `pnpm repolens --help` for the full CLI. Run `pnpm repolens export --format json` for the versioned graph. See [project settings and exit codes](../../packages/repolens/README.md#configure-checks-and-ci) before enabling `doctor --ci`.
+
 For another output folder, use `pnpm onboard ./packages/projectmind --out ./projectmind-guide` followed by `pnpm dash ./projectmind-guide`. Pass `--force` to `onboard` when you want to replace both reports. See [RepoLens](../../packages/repolens/README.md) for scan limits and privacy.
 
 ## Set up and run ProjectMind

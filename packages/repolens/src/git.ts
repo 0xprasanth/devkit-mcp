@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import ignore from "ignore";
+import { settings } from "./config.ts";
 import { posix } from "node:path";
 import { parseArgs } from "node:util";
 import { analyze, analyzeFiles, type Report } from "./analyze.ts";
@@ -24,6 +26,8 @@ function revision(root: string, ref: string) {
 
 // Read Git objects directly so comparison never checks out either revision.
 function snapshot(root: string, commit?: string) {
+  const config = settings(root);
+  const excluded = ignore({ ignorecase: false }).add(config.exclude);
   const records = commit ? list(root, "ls-tree", "-rz", commit) : list(root, "ls-files", "-sz");
   const paths = new Set<string>();
   const blobs = new Map<string, string>();
@@ -32,7 +36,7 @@ function snapshot(root: string, commit?: string) {
     const fields = row.slice(0, tab).split(" ");
     const path = row.slice(tab + 1);
     if (!commit && fields[2] !== "0") throw new Error("Resolve Git index conflicts before comparing.");
-    if (!fields[0].startsWith("100") || !visible(path)) continue;
+    if (!fields[0].startsWith("100") || !visible(path) || excluded.ignores(path)) continue;
     paths.add(path);
     if (javascript.test(path) || /\.(json|jsonc|md)$/i.test(path)) blobs.set(path, fields[commit ? 2 : 1]);
   }
@@ -58,7 +62,7 @@ function snapshot(root: string, commit?: string) {
       offset = start + size + 1;
     }
   }
-  return analyzeFiles(root, paths, path => contents.get(path), warnings);
+  return analyzeFiles(root, paths, path => contents.get(path), warnings, config);
 }
 
 export function changes(root: string, base: string, target?: string, staged = false) {

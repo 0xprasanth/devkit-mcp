@@ -53,7 +53,7 @@ export function parseSource(path: string, text: string, paths: Set<string>, loca
         const target = resolveFile(paths, path, name);
         if (target) recordImport(target, node);
         else unresolved.add(name);
-      } else if (/^(?:node:)?[@\w][@\w./-]*$/.test(name)) {
+      } else if (/^(?:node:)?[@#~$\w][@#~$\w./-]*$/.test(name)) {
         const target = local?.(path, name);
         if (target) recordImport(target, node);
         else if (target === null) unresolved.add(name);

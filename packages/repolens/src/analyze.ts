@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { basename, join, posix, resolve } from "node:path";
+import { settings, type Config } from "./config.ts";
 import { javascript, parseSource, resolveFile } from "./imports.ts";
 import { localModules } from "./resolve.ts";
 import { readSmallFile, scan, type Read } from "./scan.ts";
@@ -68,7 +70,7 @@ function manifest(text: string, path: string, paths: Set<string>, files: Map<str
   return { path, name, description, scripts: Object.keys(data.scripts ?? {}).sort(), dependencies: Object.keys(data.dependencies ?? {}).sort() };
 }
 
-export function areaOf(path: string) {
+function areaOf(path: string) {
   const parts = path.split("/");
   if (parts.length === 1) return ".";
   if (parts.length > 2 && ["packages", "apps", "services", "src"].includes(parts[0])) {
@@ -98,15 +100,36 @@ function areas(read: Read, files: FileInfo[], packages: Package[]) {
   });
 }
 
-export function analyze(directory: string, output?: string) {
+type Parsed = ReturnType<typeof parseSource>;
+export type ScanCache = { inventory?: string; sources: Map<string, { hash: string; parsed: Parsed }> };
+
+export function analyze(directory: string, output?: string, cache?: ScanCache) {
   const root = resolve(directory);
   const warnings: string[] = [];
-  const paths = new Set(scan(root, output, warnings));
-  return analyzeFiles(root, paths, path => readSmallFile(join(root, path), path, warnings), warnings);
+  const config = settings(root);
+  const paths = new Set(scan(root, output, warnings, config.exclude));
+  const metadata = new Map<string, string | undefined>();
+  function read(path: string) {
+    if (metadata.has(path)) return metadata.get(path);
+    const text = readSmallFile(join(root, path), path, warnings);
+    if (!javascript.test(path)) metadata.set(path, text);
+    return text;
+  }
+  // A new path or resolution setting can change imports in otherwise untouched files.
+  if (cache) {
+    const hash = createHash("sha256").update(JSON.stringify(config));
+    for (const path of paths) {
+      hash.update(JSON.stringify([path, /\.jsonc?$/i.test(path) ? read(path) : undefined]));
+    }
+    const inventory = hash.digest("hex");
+    if (cache.inventory !== inventory) cache.sources.clear();
+    cache.inventory = inventory;
+  }
+  return analyzeFiles(root, paths, read, warnings, config, cache);
 }
 
-export function analyzeFiles(root: string, paths: Set<string>, read: Read, warnings: string[]) {
-  const local = localModules(read, paths, warnings);
+export function analyzeFiles(root: string, paths: Set<string>, read: Read, warnings: string[], config: Config, cache?: ScanCache) {
+  const local = localModules(read, paths, warnings, config.aliases);
   const files = new Map<string, FileInfo>();
   const packages: Package[] = [];
   for (const path of paths) {
@@ -117,7 +140,11 @@ export function analyzeFiles(root: string, paths: Set<string>, read: Read, warni
     const text = read(path);
     if (text === undefined) continue;
     try {
-      Object.assign(file, parseSource(path, text, paths, local));
+      const hash = cache ? createHash("sha256").update(text).digest("hex") : "";
+      const previous = cache?.sources.get(path);
+      const parsed = previous?.hash === hash ? previous.parsed : parseSource(path, text, paths, local);
+      cache?.sources.set(path, { hash, parsed });
+      Object.assign(file, parsed);
     } catch {
       warnings.push(`Could not parse ${path}.`);
     }
@@ -157,7 +184,7 @@ export function analyzeFiles(root: string, paths: Set<string>, read: Read, warni
   }
   const name = packages.find(pkg => pkg.path === "package.json")?.name ?? basename(root);
   return { name: name === "." ? basename(root) : name, files: list, packages, tour: [...tour],
-    areas: areas(read, list, packages), warnings };
+    areas: areas(read, list, packages), warnings, config };
 }
 
 export type Report = ReturnType<typeof analyze>;

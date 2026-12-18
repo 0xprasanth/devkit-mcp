@@ -52,5 +52,5 @@ export function html(report: Report, guide = markdown(report)) {
   return asset("index.html")
     .replace("/* styles */", () => asset("map.css"))
     .replace("/* controls */", () => asset("map.js").replace("/* explorer */", () => asset("explorer.js")))
-    .replace("/* report */", () => JSON.stringify({ ...report, guide }).replaceAll("<", "\\u003c"));
+    .replace("/* report */", () => JSON.stringify({ ...report, config: undefined, guide }).replaceAll("<", "\\u003c"));
 }

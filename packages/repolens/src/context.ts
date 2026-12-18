@@ -5,7 +5,7 @@ import { graph } from "./graph.ts";
 import { javascript } from "./imports.ts";
 import { readSmallFile } from "./scan.ts";
 
-export const defaultBudget = 8000;
+const defaultBudget = 8000;
 
 function inline(value: string) {
   return "`" + value.replace(/[\r\n`]/g, " ") + "`";

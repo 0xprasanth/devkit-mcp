@@ -35,11 +35,22 @@ function cycleGroups(files: FileInfo[]) {
   return cycles;
 }
 
-export function doctor({ files, warnings }: Report) {
+function within(path: string, prefix: string) {
+  const dir = prefix.replace(/\/$/, "");
+  return dir === "." || path === dir || path.startsWith(dir + "/");
+}
+
+export function doctor({ files, warnings, config }: Report) {
+  const boundaries: string[] = [];
   const cycles = cycleGroups(files);
   const unresolved: string[] = [], unusedFiles: string[] = [], unusedExports: string[] = [];
   const references = new Map<string, Set<string>>();
   for (const file of files) {
+    for (const target of file.imports) {
+      if (config.boundaries.some(rule => within(file.path, rule.from) && within(target, rule.to))) {
+        boundaries.push(`${file.path} → ${target}`);
+      }
+    }
     for (const name of file.unresolved) unresolved.push(`${file.path} → ${name}`);
     for (const { target, names } of file.references) {
       const used = references.get(target) ?? new Set();
@@ -59,12 +70,13 @@ export function doctor({ files, warnings }: Report) {
       if (!used?.has(symbol.name)) unusedExports.push(`${file.path}:${symbol.line} · ${symbol.name}`);
     }
   }
-  return { cycles, unresolved, unusedFiles, unusedExports, warnings };
+  return { cycles, unresolved, boundaries, unusedFiles, unusedExports, warnings };
 }
 
 export function healthText(result: ReturnType<typeof doctor>) {
   const groups = [
     ["Circular groups", result.cycles.map(group => group.join(", "))],
+    ["Forbidden imports", result.boundaries],
     ["Unresolved imports", result.unresolved],
     ["Potentially unused files", result.unusedFiles],
     ["Potentially unused exports", result.unusedExports],

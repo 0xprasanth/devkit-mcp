@@ -1,6 +1,6 @@
 # RepoLens
 
-Give RepoLens a project directory and get a reading guide plus an interactive map of local imports. You can inspect the code offline without installing the target project's dependencies or running its scripts.
+Explore a codebase, trace the impact of an edit and find related tests. RepoLens generates a reading guide and interactive import map, compares Git revisions and serves repository context over MCP. You can inspect the code offline without installing the target project's dependencies or running its scripts.
 
 ![RepoLens import map with analyze.ts selected between its importers and dependencies](https://raw.githubusercontent.com/0xprasanth/devkit-mcp/main/docs/images/repolens.png)
 
@@ -31,6 +31,13 @@ The npm package is **`@arp08/repolens`** and the executable is **`repolens`**. T
 | `repolens onboard <directory> -o <folder>` | Choose a dedicated output folder. You can also use `--out`. |
 | `repolens onboard <directory> --force` | Replace the existing report pair. Add `-o` to target a custom folder. |
 | `repolens dash [folder]` | Open the saved HTML in your default browser. Omit the folder for `./repolens-report/`. |
+| `repolens impact <file>`, `tests <file>`, `why <from> <to>` | Trace dependencies and suggested tests |
+| `repolens find <symbol>` | Find named exports and explicit local imports by exact name |
+| `repolens doctor [--ci]` | Check import cycles, boundaries, unresolved paths and unused code candidates |
+| `repolens diff [base]`, `compare <base> <ref>`, `hotspots` | Review Git changes or rank active files |
+| `repolens watch [directory]` | Run a live map on loopback |
+| `repolens context <path>`, `mcp [directory]` | Generate focused Markdown or serve read-only tools |
+| `repolens export --format json` | Write the versioned report to stdout |
 | `repolens --version` | Print the installed version |
 | `repolens onboard --help` or `repolens dash --help` | Show command options |
 
@@ -49,6 +56,31 @@ repolens why src/cli.ts src/imports.ts
 ## Inspect code health
 
 Run `repolens doctor` or `repolens doctor --json`. Circular groups contain mutually reachable files, including type imports. A group is listed in filename order. Check unresolved imports first. Unused files and named exports are review candidates only. The scanner omits known entry points and treats namespace, dynamic and side-effect imports conservatively. Framework routing and external consumers can hide usage.
+
+## Configure checks and CI
+
+Optionally place a regular `.repolensrc.json` in the scan root. All settings are optional. Unknown keys, unsupported versions and malformed settings fail the scan.
+
+```json
+{
+  "version": 1,
+  "exclude": ["fixtures/", "**/*.generated.ts"],
+  "aliases": { "@/*": "src/*" },
+  "boundaries": [{ "from": "src/ui", "to": "src/database" }],
+  "failOn": ["cycles", "unresolved", "boundaries", "warnings"]
+}
+```
+
+- Exclusions use case-sensitive gitignore patterns. Hidden paths, build directories and ignored files stay excluded. Git comparisons apply the current RepoLens settings to both snapshots.
+- Aliases map exact names or one wildcard to root-relative paths before TypeScript mappings. Targets must exist in the scanned inventory.
+- A boundary forbids direct imports between the specified files or directory trees, including explicit type imports. Use paths relative to the root with forward slashes.
+- The example shows the default `failOn`. You can also include `unusedFiles` and `unusedExports`. Review those candidates manually before using them as checks.
+
+In CI, install the package as a pinned development dependency and run `repolens doctor --ci --json` after installation. Exit code 0 means no configured failures, 1 indicates a command or configuration error and 2 means at least one configured check found issues. Without `--ci`, findings are informational. Generated imports can be unresolved if their targets are excluded.
+
+### Extend the report
+
+Pipe `repolens export --format json` into a separate tool. Version 1 includes `schemaVersion`, `name`, `files`, `packages`, `areas`, `tour` and `warnings`. Each file has a root-relative `path`, resolved `imports`, reverse `usedBy` paths, `symbols` with one-based lines and `references` with target, names and typeOnly. Consumers should check the schema version and ignore extra fields. The report omits config contents and full source. Treat paths, descriptions and README excerpts as private project data.
 
 ## Review Git changes
 
@@ -108,6 +140,11 @@ pnpm dash
 
 | Change | Start here |
 | --- | --- |
+| CLI routing and queries | `src/commands.ts`, `src/query.ts` |
+| Config, aliases and workspace packages | `src/config.ts`, `src/resolve.ts` |
+| Dependency tracing and checks | `src/graph.ts`, `src/health.ts`, `src/git.ts` |
+| Context and MCP | `src/context.ts`, `src/mcp.ts` |
+| Live refresh | `src/watch.ts`, `src/view/explorer.js` |
 | Arguments, output and overwrite checks | [src/cli.ts](https://github.com/0xprasanth/devkit-mcp/blob/main/packages/repolens/src/cli.ts) and the [root dispatcher](https://github.com/0xprasanth/devkit-mcp/blob/main/apps/cli/index.ts) |
 | Browser launch | [src/dash.ts](https://github.com/0xprasanth/devkit-mcp/blob/main/packages/repolens/src/dash.ts) and [launcher tests](https://github.com/0xprasanth/devkit-mcp/blob/main/packages/repolens/test/dash.test.ts) |
 | Directory traversal and ignore rules | [src/scan.ts](https://github.com/0xprasanth/devkit-mcp/blob/main/packages/repolens/src/scan.ts) |
