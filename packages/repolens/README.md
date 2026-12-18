@@ -34,6 +34,18 @@ The npm package is **`@arp08/repolens`** and the executable is **`repolens`**. T
 | `repolens --version` | Print the installed version |
 | `repolens onboard --help` or `repolens dash --help` | Show command options |
 
+## Trace a change
+
+Run from the project root. Use `--json` on any query for scripting.
+
+```sh
+repolens impact src/imports.ts
+repolens tests src/imports.ts
+repolens why src/cli.ts src/imports.ts
+```
+
+**Impact** in the map also lists transitive dependents. Tests are suggestions based on import paths. An empty path means no connection was found in that direction. The scanner reads the nearest tsconfig.json or jsconfig.json, relative config inheritance, baseUrl, paths and named local packages. Package entry points, exports and src/index fallbacks are estimates. It never loads plugins or evaluates configuration.
+
 ## Read the map
 
 1. Follow **Reading path** for a suggested sequence of entry points, related modules and tests. Under **Where things live**, select a directory to jump to a file in that area.
@@ -45,7 +57,7 @@ On a headless machine, read the Markdown or copy both files to a desktop. Open `
 ## Scope and privacy
 
 - **File discovery.** RepoLens respects nested `.gitignore` files. It skips hidden paths, symlinks, common dependency and build directories, lockfiles and the chosen output folder. It lists source files over 1 MiB without parsing them.
-- **JavaScript and TypeScript.** The scanner uses the TypeScript parser for relative imports, re-exports and literal `import()` and `require()` calls. It checks extensionless paths and directory indexes. Aliases, computed paths and framework conventions can leave gaps. A test importing a file tells you where to look, not which lines it covers.
+- **JavaScript and TypeScript.** The scanner uses the TypeScript parser for relative imports, re-exports and literal `import()` and `require()` calls. It checks extensionless paths and directory indexes. Computed paths and framework conventions can leave gaps. A test importing a file tells you where to look, not which lines it covers.
 - **Other languages.** You can browse the directory map and filename-based suggestions. RepoLens does not trace imports for these files.
 - **Sharing.** Inspect both reports before sharing them. They can include paths, module names, package metadata and excerpts from `README.md` or `PROJECT.md`. Keep private output folders out of version control.
 
