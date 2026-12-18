@@ -1,9 +1,15 @@
 {
   "name": "@arp08/repolens",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Generate a Markdown onboarding guide and an offline, interactive import map for a local codebase.",
   "license": "ISC",
-  "keywords": ["cli", "codebase", "onboarding", "dependency-graph", "typescript"],
+  "keywords": [
+    "cli",
+    "codebase",
+    "onboarding",
+    "dependency-graph",
+    "typescript"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/0xprasanth/devkit-mcp.git",
@@ -20,7 +26,14 @@
   "bin": {
     "repolens": "bin/repolens.js"
   },
-  "files": ["bin/repolens.js", "dist/*.js", "dist/view/index.html", "dist/view/map.css", "dist/view/map.js", "dist/view/explorer.js"],
+  "files": [
+    "bin/repolens.js",
+    "dist/*.js",
+    "dist/view/index.html",
+    "dist/view/map.css",
+    "dist/view/map.js",
+    "dist/view/explorer.js"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -36,8 +49,10 @@
     "test": "node --test test/*.test.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "ignore": "7.0.5",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.5"

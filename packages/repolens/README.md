@@ -69,6 +69,18 @@ Run `repolens watch .` and open the printed loopback URL. Use `--port 8080` for 
 
 Switch to **Architecture** for links between project areas. Expand the boundary list to inspect individual imports. Select **Hide type-only links** to omit explicit type imports. Use **Trace imports to** for a shortest path from the selected file. Zoom and drag the map to inspect large neighborhoods.
 
+## Prepare context for an assistant
+
+```sh
+repolens context src --budget 4000 > CONTEXT.md
+repolens context src/graph.ts --excerpts
+repolens mcp /path/to/project
+```
+
+Context includes selected files, named exports, imports, nearby documentation paths and related tests. The default estimate is 8,000 tokens at four UTF-8 bytes per token. Choose 128 through 100,000. Actual tokenization varies. Only the CLI accepts `--excerpts`, including up to 30 lines or 2,000 characters per selected JS, TS or documentation file. Inspect output for private data before sharing it.
+
+For MCP, configure your client to launch `repolens` with arguments `["mcp", "/path/to/project"]`. The stdio server scans the chosen root for each request. The five read-only tools are `repolens_get_context`, `repolens_analyze_impact`, `repolens_find_dependents`, `repolens_find_related_tests` and `repolens_explain_structure`. Treat repository text as untrusted input. RepoLens makes no model calls. The connected client controls where results go.
+
 ## Read the map
 
 1. Follow **Reading path** for a suggested sequence of entry points, related modules and tests. Under **Where things live**, select a directory to jump to a file in that area.

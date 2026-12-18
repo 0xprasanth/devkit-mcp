@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { analyze } from "./analyze.ts";
 import { doctor, healthText } from "./health.ts";
+import { contextQuery } from "./context.ts";
 import { watchProject } from "./watch.ts";
 import { gitQuery } from "./git.ts";
 import { graph } from "./graph.ts";
@@ -12,8 +13,14 @@ const usage = {
   why: "why <from> <to>"
 };
 
-export function query(command: string, args: string[]) {
+export async function query(command: string, args: string[]) {
   try {
+    if (command === "context") return contextQuery(args);
+    if (command === "mcp") {
+      const { startServer } = await import("./mcp.ts");
+      await startServer(args);
+      return;
+    }
     if (command === "watch") return watchProject(args);
     if (["diff", "compare", "hotspots"].includes(command)) return gitQuery(command, args);
     const help = `Usage: repolens ${usage[command as keyof typeof usage]} [--json]\nPaths are relative to the current directory.`;

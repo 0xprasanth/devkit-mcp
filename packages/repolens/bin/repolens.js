@@ -13,6 +13,8 @@ const help = `Usage: repolens <command> [options]
   compare <base> <ref>  Compare two committed revisions
   hotspots              Rank files by churn and direct dependents
   watch [directory]     Serve a live map on loopback
+  context <path>        Generate focused Markdown for a coding assistant
+  mcp [directory]       Start a read-only MCP server over stdio
   dash [report-folder]  Open a saved report in your browser
 
 Run repolens <command> --help for options.`;
@@ -28,11 +30,13 @@ switch (command) {
   case "compare":
   case "hotspots":
   case "watch":
+  case "context":
+  case "mcp":
   case "impact":
   case "tests":
   case "why": {
     const { query } = await import("../dist/query.js");
-    query(command, args);
+    await query(command, args);
     break;
   }
   case "dash": {
