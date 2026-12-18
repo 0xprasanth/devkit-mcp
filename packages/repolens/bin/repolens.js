@@ -5,6 +5,10 @@ const [command, ...args] = process.argv.slice(2);
 const help = `Usage: repolens <command> [options]
 
   onboard <directory>   Generate an HTML map and Markdown guide
+  impact <file>         List direct and indirect dependents
+  tests <file>          Find tests through import paths
+  why <from> <to>       Trace the shortest import path
+  doctor                Inspect cycles, unresolved paths and unused code
   dash [report-folder]  Open a saved report in your browser
 
 Run repolens <command> --help for options.`;
@@ -13,6 +17,14 @@ switch (command) {
   case "onboard": {
     const { run } = await import("../dist/cli.js");
     run(args, "repolens");
+    break;
+  }
+  case "doctor":
+  case "impact":
+  case "tests":
+  case "why": {
+    const { query } = await import("../dist/query.js");
+    query(command, args);
     break;
   }
   case "dash": {

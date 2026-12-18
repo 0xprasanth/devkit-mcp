@@ -1,5 +1,6 @@
 import { basename, join, posix, resolve } from "node:path";
 import { javascript, parseSource, resolveFile } from "./imports.ts";
+import { localModules } from "./resolve.ts";
 import { readSmallFile, scan } from "./scan.ts";
 
 export type FileInfo = ReturnType<typeof parseSource> & {
@@ -99,17 +100,18 @@ export function analyze(directory: string, output?: string) {
   const root = resolve(directory);
   const warnings: string[] = [];
   const paths = new Set(scan(root, output, warnings));
+  const local = localModules(root, paths, warnings);
   const files = new Map<string, FileInfo>();
   const packages: Package[] = [];
   for (const path of paths) {
     const file: FileInfo = {path, kind: classify(path), entry: [], purpose: "", usedBy: [],
-      imports: [], external: [], unresolved: [], symbols: []};
+      imports: [], external: [], unresolved: [], symbols: [], references: []};
     files.set(path, file);
     if (!javascript.test(path)) continue;
     const text = readSmallFile(join(root, path), path, warnings);
     if (text === undefined) continue;
     try {
-      Object.assign(file, parseSource(path, text, paths));
+      Object.assign(file, parseSource(path, text, paths, local));
     } catch {
       warnings.push(`Could not parse ${path}.`);
     }

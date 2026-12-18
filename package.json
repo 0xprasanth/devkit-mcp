@@ -4,6 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@12.26.0",
   "scripts": {
+    "repolens": "node apps/cli/index.ts",
     "onboard": "node apps/cli/index.ts onboard",
     "dash": "node apps/cli/index.ts dash",
     "enqueue": "node apps/cli/index.ts enqueue",

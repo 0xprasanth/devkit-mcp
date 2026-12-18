@@ -137,6 +137,21 @@ function overview() {
   }
 }
 
+function showImpact(file) {
+  const panel = get("impact");
+  const seen = new Set([file.path]);
+  for (const path of seen) for (const next of byPath.get(path).usedBy) seen.add(next);
+  seen.delete(file.path);
+  const tests = [...seen].filter(path => byPath.get(path).kind === "Test");
+  panel.replaceChildren(element("summary", `Impact · ${seen.size} dependents · ${tests.length} related tests`));
+  const direct = new Set(file.usedBy);
+  for (const path of seen) {
+    const row = link(path, path);
+    row.prepend(element("small", byPath.get(path).kind === "Test" ? "Test" : direct.has(path) ? "Direct" : "Indirect"));
+    panel.append(row);
+  }
+}
+
 function show() {
   let path;
   try { path = decodeURIComponent(location.hash.slice(1)); } catch { path = ""; }
@@ -166,6 +181,7 @@ function show() {
   lane("Imported by", file.usedBy);
   lane("Selected file", [current], true);
   lane("Imports", file.imports);
+  showImpact(file);
   get("details").replaceChildren();
   group("Named exports", file.symbols);
   group("Other modules", file.external);

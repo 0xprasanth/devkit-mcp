@@ -19,11 +19,25 @@ export function resolveFile(paths: Set<string>, from: string, specifier: string)
 }
 
 /** Extract syntax only. Strings and comments that resemble import statements are inert. */
-export function parseSource(path: string, text: string, paths: Set<string>) {
+export function parseSource(path: string, text: string, paths: Set<string>, local?: (from: string, name: string) => string | null | undefined) {
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest);
   const imports = new Set<string>();
   const external = new Set<string>();
   const unresolved = new Set<string>();
+  const references: { target: string; names: string[]; typeOnly: boolean }[] = [];
+
+  function recordImport(target: string, node: ts.Node) {
+    const clause = ts.isImportDeclaration(node) ? node.importClause : undefined;
+    const bindings = ts.isExportDeclaration(node) ? node.exportClause : clause?.namedBindings;
+    const named = bindings && (ts.isNamedImports(bindings) || ts.isNamedExports(bindings)) ? bindings.elements : undefined;
+    const names = named ? named.map(item => (item.propertyName ?? item.name).text) : ["*"];
+    if (clause?.name) names.push("default");
+    const typeOnly = !!clause?.isTypeOnly || (ts.isExportDeclaration(node) && node.isTypeOnly) ||
+      (!clause?.name && !!named?.length && named.every(item => item.isTypeOnly));
+    imports.add(target);
+    references.push({ target, names, typeOnly });
+  }
+
   const symbols: {name: string; line: number}[] = [];
 
   function inspect(node: ts.Node) {
@@ -37,10 +51,13 @@ export function parseSource(path: string, text: string, paths: Set<string>) {
       const name = specifier.text;
       if (/^\.\.?(\/|$)/.test(name)) {
         const target = resolveFile(paths, path, name);
-        if (target) imports.add(target);
+        if (target) recordImport(target, node);
         else unresolved.add(name);
       } else if (/^(?:node:)?[@\w][@\w./-]*$/.test(name)) {
-        external.add(name);
+        const target = local?.(path, name);
+        if (target) recordImport(target, node);
+        else if (target === null) unresolved.add(name);
+        else external.add(name);
       }
     }
     ts.forEachChild(node, inspect);
@@ -61,8 +78,8 @@ export function parseSource(path: string, text: string, paths: Set<string>) {
       for (const declaration of stmt.declarationList.declarations) record(declaration.name);
     } else if (ts.isFunctionDeclaration(stmt) || ts.isClassDeclaration(stmt) || ts.isInterfaceDeclaration(stmt) ||
       ts.isTypeAliasDeclaration(stmt) || ts.isEnumDeclaration(stmt)) {
-      if (stmt.name) record(stmt.name);
+      if (stmt.name && !ts.getModifiers(stmt)?.some(m => m.kind === ts.SyntaxKind.DefaultKeyword)) record(stmt.name);
     }
   }
-  return { imports: [...imports].sort(), external: [...external].sort(), unresolved: [...unresolved].sort(), symbols };
+  return { imports: [...imports].sort(), external: [...external].sort(), unresolved: [...unresolved].sort(), symbols, references };
 }

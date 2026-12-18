@@ -4,6 +4,8 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync,
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { doctor } from "../src/health.ts";
+import { graph } from "../src/graph.ts";
 import { analyze } from "../src/analyze.ts";
 
 function fixture(t: TestContext, files: Record<string, string>) {
@@ -124,4 +126,41 @@ test("empty directories produce a helpful report and force does not follow outpu
   symlinkSync(guide, join(root, "elsewhere/index.html"));
   assert.notEqual(run(root, ".", "-o", "elsewhere", "--force").status, 0);
   assert.match(readFileSync(guide, "utf8"), /No visible files/);
+});
+
+test("traces workspace and inherited path aliases through cycles, including indirect tests", t => {
+  const root = fixture(t, {
+    "tsconfig.json": '{"extends":"./base"}',
+    "base.json": '{"compilerOptions":{"paths":{"@/*":["src/*"]}}}',
+    "src/a.ts": 'import "@lib/tools"; import "@/missing";',
+    "lib/package.json": '{"name":"@lib/tools","exports":{".":{"import":"./src/index.js"}}}',
+    "lib/src/index.ts": 'import "@/a";',
+    "test/app.test.ts": 'import "@/a";',
+    "unrelated.ts": 'import "lodash"'
+  });
+  const index = graph(analyze(root));
+  assert.deepEqual(index.file("src/a.ts").unresolved, ["@/missing"]);
+  assert.deepEqual(index.impact(["lib/src/index.ts"]), {
+    direct: ["src/a.ts"], indirect: ["test/app.test.ts"], tests: ["test/app.test.ts"]
+  });
+  assert.deepEqual(index.why("test/app.test.ts", "lib/src/index.ts"), ["test/app.test.ts", "src/a.ts", "lib/src/index.ts"]);
+  assert.deepEqual(index.why("src/a.ts", "unrelated.ts"), []);
+  assert.throws(() => index.impact(["../missing"]), /missing/);
+});
+
+test("doctor separates cycles and conservative unused code candidates", t => {
+  const root = fixture(t, {
+    "index.ts": 'import {live as ok} from "./a"; import * as all from "./utils"; import "./missing";',
+    "a.ts": 'import {b} from "./b"; export const live = 1, dead = 0;',
+    "b.ts": 'export {live as b} from "./a";',
+    "utils.ts": 'export const x = 1;',
+    "alone.js": 'export const y = 2;',
+    "self.ts": 'import "./self";',
+    "test/test.ts": ''
+  });
+  const health = doctor(analyze(root));
+  assert.deepEqual(health.cycles.sort(), [["a.ts", "b.ts"], ["self.ts"]]);
+  assert.deepEqual(health.unresolved, ["index.ts → ./missing"]);
+  assert.deepEqual(health.unusedFiles, ["alone.js"]);
+  assert.deepEqual(health.unusedExports, ["a.ts:1 · dead"]);
 });
