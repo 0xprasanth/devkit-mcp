@@ -1,37 +1,4 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { dispatch } from "../dist/commands.js";
 
-const [command, ...args] = process.argv.slice(2);
-const help = `Usage: repolens <command> [options]
-
-  onboard <directory>   Generate an HTML map and Markdown guide
-  dash [report-folder]  Open a saved report in your browser
-
-Run repolens <command> --help for options.`;
-
-switch (command) {
-  case "onboard": {
-    const { run } = await import("../dist/cli.js");
-    run(args, "repolens");
-    break;
-  }
-  case "dash": {
-    const { dash } = await import("../dist/dash.js");
-    dash(args, "repolens");
-    break;
-  }
-  case "-v":
-  case "--version": {
-    const manifest = readFileSync(new URL("../package.json", import.meta.url), "utf8");
-    console.log(JSON.parse(manifest).version);
-    break;
-  }
-  case undefined:
-  case "-h":
-  case "--help":
-    console.log(help);
-    break;
-  default:
-    console.error(`Unknown command: ${command}\n${help}`);
-    process.exitCode = 1;
-}
+await dispatch(process.argv.slice(2));

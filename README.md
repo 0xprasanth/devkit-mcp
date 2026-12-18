@@ -16,6 +16,8 @@ pnpm onboard .
 pnpm dash
 ```
 
+Use `pnpm repolens impact packages/repolens/src/imports.ts` to trace a change or `pnpm repolens watch .` for a live architecture map. See the [command reference](packages/repolens/README.md#commands) for Git comparisons, CI and read-only MCP tools.
+
 Search for `analyze.ts` to reproduce the view above. Follow `scan.ts` to see which files RepoLens reads, or open `imports.ts` to see how it resolves modules.
 
 To explore another project, pass its directory and choose a folder for the reports.

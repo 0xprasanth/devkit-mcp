@@ -5,3 +5,5 @@ import '../packages/projectmind/test/project-paths.test.mjs';
 import '../packages/repolens/test/onboard.test.ts';
 import '../packages/repolens/test/dash.test.ts';
 import '../packages/repolens/test/release.test.ts';
+import '../packages/repolens/test/context.test.ts';
+import '../packages/repolens/test/config.test.ts';

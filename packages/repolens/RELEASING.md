@@ -4,6 +4,8 @@ Once configured, **every push to `main-npm` publishes a public release of `@arp0
 
 Run the setup commands from `packages/repolens` with Node.js 26, npm 12 and pnpm 12.26.0. Consumers of the compiled CLI can use Node.js 22 or newer.
 
+The [pull request workflow](../../.github/workflows/check-repolens.yml) checks source imports and tests the packaged CLI on Node 26 and 22. It has read-only repository permissions. Locally, run `(cd src && node ../bin/repolens.js doctor --ci)` after building to check source imports separately from generated CLI targets.
+
 ## Confirm the package identity
 
 Run `npm whoami` against the public npm registry. For the personal scope `@arp08/repolens`, the expected username is `arp08`. Use `npm login` if needed. The GitHub repository owner is `0xprasanth`.
@@ -23,7 +25,7 @@ npm pack --pack-destination release
 The prepack script compiles the TypeScript and copies the offline viewer to `dist/view`. Use the filename printed by npm for the following commands.
 
 ```sh
-archive=./release/arp08-repolens-0.1.0.tgz
+archive="./release/arp08-repolens-$(node -p 'require("./package.json").version').tgz"
 tar -tzf "$archive"
 pnpm check:package "$archive"
 npm publish "$archive" --access public --dry-run
@@ -37,8 +39,8 @@ When ready, publish the same tarball and complete npm's authentication prompts. 
 
 ```sh
 npm publish "$archive" --access public
-npm view @arp08/repolens@0.1.0 version
-npx @arp08/repolens@0.1.0 --version
+npm view @arp08/repolens@1.0.0 version
+npx @arp08/repolens@1.0.0 --version
 ```
 
 ## Connect GitHub Actions to npm once

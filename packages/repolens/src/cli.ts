@@ -33,7 +33,8 @@ export function run(args: string[], launcher = "pnpm") {
       if (!values.force) throw new Error(`${target} already exists. Choose --out or use --force to replace reports.`);
     }
     const report = analyze(root, destination);
-    const documents = [html(report), markdown(report)];
+    const guide = markdown(report);
+    const documents = [html(report, guide), guide];
     mkdirSync(destination, { recursive: true });
     targets.forEach((file, index) => writeFileSync(file, documents[index], { flag: values.force ? "w" : "wx" }));
     console.log(`Mapped ${report.files.length} files and ${report.files.reduce((n, f) => n + f.imports.length, 0)} local imports.`);
