@@ -19,7 +19,7 @@ export function resolveFile(paths: Set<string>, from: string, specifier: string)
 }
 
 /** Extract syntax only. Strings and comments that resemble import statements are inert. */
-export function parseSource(path: string, text: string, paths: Set<string>) {
+export function parseSource(path: string, text: string, paths: Set<string>, local?: (from: string, name: string) => string | null | undefined) {
   const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest);
   const imports = new Set<string>();
   const external = new Set<string>();
@@ -40,7 +40,10 @@ export function parseSource(path: string, text: string, paths: Set<string>) {
         if (target) imports.add(target);
         else unresolved.add(name);
       } else if (/^(?:node:)?[@\w][@\w./-]*$/.test(name)) {
-        external.add(name);
+        const target = local?.(path, name);
+        if (target) imports.add(target);
+        else if (target === null) unresolved.add(name);
+        else external.add(name);
       }
     }
     ts.forEachChild(node, inspect);

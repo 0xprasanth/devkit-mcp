@@ -125,3 +125,25 @@ test("empty directories produce a helpful report and force does not follow outpu
   assert.notEqual(run(root, ".", "-o", "elsewhere", "--force").status, 0);
   assert.match(readFileSync(guide, "utf8"), /No visible files/);
 });
+
+import { graph } from "../src/graph.ts";
+
+test("traces workspace and inherited path aliases through cycles, including indirect tests", t => {
+  const root = fixture(t, {
+    "tsconfig.json": '{"extends":"./base"}',
+    "base.json": '{"compilerOptions":{"paths":{"@/*":["src/*"]}}}',
+    "src/a.ts": 'import "@lib/tools"; import "@/missing";',
+    "lib/package.json": '{"name":"@lib/tools","exports":{".":{"import":"./src/index.js"}}}',
+    "lib/src/index.ts": 'import "@/a";',
+    "test/app.test.ts": 'import "@/a";',
+    "unrelated.ts": 'import "lodash"'
+  });
+  const index = graph(analyze(root));
+  assert.deepEqual(index.file("src/a.ts").unresolved, ["@/missing"]);
+  assert.deepEqual(index.impact(["lib/src/index.ts"]), {
+    direct: ["src/a.ts"], indirect: ["test/app.test.ts"], tests: ["test/app.test.ts"]
+  });
+  assert.deepEqual(index.why("test/app.test.ts", "lib/src/index.ts"), ["test/app.test.ts", "src/a.ts", "lib/src/index.ts"]);
+  assert.deepEqual(index.why("src/a.ts", "unrelated.ts"), []);
+  assert.throws(() => index.impact(["../missing"]), /missing/);
+});
